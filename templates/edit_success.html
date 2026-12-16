@@ -1,0 +1,125 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>物品修改成功</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 30px 16px;
+            font-family: "Microsoft JhengHei", sans-serif;
+            background: #f4f7f6;
+            color: #333;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 32px 24px;
+            background: #fff;
+            border-radius: 14px;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+            text-align: center;
+        }
+
+        .success-icon {
+            width: 68px;
+            height: 68px;
+            margin: 0 auto 18px;
+            border-radius: 50%;
+            background: #e1f5e7;
+            color: #218838;
+            font-size: 42px;
+            line-height: 68px;
+        }
+
+        h1 {
+            margin-bottom: 12px;
+            font-size: 26px;
+        }
+
+        .message {
+            margin-bottom: 28px;
+            color: #666;
+            line-height: 1.8;
+        }
+
+        .button-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .button {
+            display: block;
+            width: 100%;
+            padding: 14px 18px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 16px;
+            font-weight: normal;
+            transition: opacity 0.2s;
+        }
+
+        .button:hover {
+            opacity: 0.85;
+        }
+
+        .button-detail {
+            background: #2878c8;
+            color: white;
+        }
+
+        .button-records {
+            background: #218838;
+            color: white;
+        }
+
+        .button-home {
+            background: #e9ecef;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <main class="container">
+        <div class="success-icon">✓</div>
+
+        <h1>物品修改成功</h1>
+
+        <p class="message">
+            資料已成功更新。<br>
+            請選擇接下來要前往的頁面。
+        </p>
+
+        <div class="button-list">
+            <a
+                class="button button-detail"
+                href="{{ url_for('item_detail', item_id=item_id) }}"
+            >
+                返回物品詳細資料
+            </a>
+
+            <a
+                class="button button-records"
+                href="{{ url_for('records') }}"
+            >
+                返回物品紀錄
+            </a>
+
+            <a
+                class="button button-home"
+                href="{{ url_for('index') }}"
+            >
+                返回首頁
+            </a>
+        </div>
+    </main>
+</body>
+</html>

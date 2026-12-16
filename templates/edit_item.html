@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>編輯物品</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+
+            margin: 0;
+
+            padding: 20px;
+
+            background: #f5f7fa;
+
+            font-family:
+                Arial,
+                "Microsoft JhengHei",
+                sans-serif;
+
+            color: #333;
+        }
+
+        .container {
+
+            max-width: 600px;
+
+            margin: auto;
+        }
+
+        .header {
+
+            background: white;
+
+            border-radius: 18px;
+
+            padding: 22px;
+
+            margin-bottom: 18px;
+
+            box-shadow:
+                0 4px 15px
+                rgba(0, 0, 0, 0.08);
+        }
+
+        .header h1 {
+
+            margin: 0;
+
+            font-size: 24px;
+        }
+
+        .card {
+
+            background: white;
+
+            border-radius: 18px;
+
+            padding: 22px;
+
+            margin-bottom: 18px;
+
+            box-shadow:
+                0 4px 15px
+                rgba(0, 0, 0, 0.08);
+        }
+        
+        
+        .title {
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+        .row {
+            display: flex;
+            justify-content: space-between;
+            gap: 20px;
+            padding: 14px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .row:last-child {
+            border-bottom: none;
+        }
+
+        .label {
+            color: #777;
+            font-weight: bold;
+        }
+
+        .value {
+            text-align: right;
+            word-break: break-word;
+        }
+    
+@media (max-width: 480px) {
+    .row {
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .value {
+        text-align: left;
+    }
+}
+
+        .form-group {
+
+            margin-bottom: 18px;
+        }
+
+        label {
+
+            display: block;
+
+            margin-bottom: 8px;
+
+            font-weight: bold;
+
+            color: #555;
+        }
+
+        input {
+
+            width: 100%;
+
+            padding: 13px;
+
+            border: 1px solid #ddd;
+
+            border-radius: 10px;
+
+            font-size: 16px;
+
+            background: #fafafa;
+        }
+
+        input:focus {
+
+            outline: none;
+
+            border-color: #777;
+
+            background: white;
+        }
+
+        .save-button {
+
+            width: 100%;
+
+            padding: 15px;
+
+            border: none;
+
+            border-radius: 12px;
+
+            background: #333;
+
+            color: white;
+
+            font-size: 16px;
+
+            font-weight: bold;
+
+            cursor: pointer;
+
+            margin-top: 5px;
+        }
+
+        .back-button {
+
+            display: block;
+
+            width: 100%;
+
+            padding: 14px;
+
+            margin-top: 12px;
+
+            text-align: center;
+
+            text-decoration: none;
+
+            background: #eeeeee;
+
+            color: #333;
+
+            border-radius: 12px;
+
+            font-weight: bold;
+        }
+        
+        /* 保存期限日曆 */
+        .date-picker-box {
+            margin-top: 10px;
+            padding: 16px;
+            background: #fafafa;
+            border: 1px solid #e5e7eb;
+            border-radius: 14px;
+        }
+
+        .calendar-toolbar {
+            display: grid;
+            grid-template-columns: 44px 1fr 44px;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .calendar-nav {
+            min-height: 42px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            background: white;
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        .calendar-month {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .calendar-month select {
+            padding: 9px 5px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: white;
+            font-size: 15px;
+        }
+
+        .calendar-weekdays,
+        .calendar-days {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: 5px;
+        }
+
+        .calendar-weekdays {
+            margin-bottom: 8px;
+            text-align: center;
+            color: #777;
+            font-size: 13px;
+        }
+
+        .calendar-day {
+            aspect-ratio: 1;
+            min-width: 0;
+            border: none;
+            border-radius: 9px;
+            background: white;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .calendar-day:hover {
+            background: #e5e7eb;
+        }
+
+        .calendar-day.selected {
+            background: #333;
+            color: white;
+        }
+
+        .calendar-day.today {
+            outline: 2px solid #9ca3af;
+            outline-offset: -2px;
+        }
+
+        .calendar-day.empty {
+            visibility: hidden;
+        }
+
+        .calendar-hint {
+            margin-top: 12px;
+            color: #666;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 400px) {
+            .date-picker-box {
+                padding: 10px;
+            }
+
+            .calendar-weekdays,
+            .calendar-days {
+                gap: 3px;
+            }
+
+            .calendar-day {
+                font-size: 12px;
+            }
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+<div class="container">
+
+
+    <div class="header">
+
+        <h1>
+            ✏️ 編輯物品
+        </h1>
+
+    </div>
+
+
+    <div class="card">
+
+
+        <form
+            method="POST"
+            action="{{ url_for(
+                'edit_item',
+                item_id=item['id']
+            ) }}"
+        >
+
+
+            <div class="form-group">
+
+                <label>
+                    商品名稱
+                </label>
+
+                <input
+                    type="text"
+                    name="product_name"
+                    value="{{ item['product_name'] or '' }}"
+                >
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    商品分類
+                </label>
+
+                <input
+                    type="text"
+                    name="category"
+                    value="{{ item['category'] or '' }}"
+                    placeholder="例如：食品"
+                >
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    子分類
+                </label>
+
+                <input
+                    type="text"
+                    name="subcategory"
+                    value="{{ item['subcategory'] or '' }}"
+                    placeholder="例如：泡麵"
+                >
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    數量
+                </label>
+
+                <input
+                    type="number"
+                    step="any"
+                    name="quantity"
+                    value="{{ item['quantity'] or '' }}"
+                >
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    單位
+                </label>
+
+                <input
+                    type="text"
+                    name="unit"
+                    value="{{ item['unit'] or '' }}"
+                    placeholder="例如：包、瓶、盒"
+                >
+
+            </div>
+
+
+            
+            <div class="form-group">
+
+                <label for="expiry_date">
+                    保存期限
+                </label>
+
+                <input
+                    type="text"
+                    id="expiry_date"
+                    name="expiry_date"
+                    value="{{ item['expiry_date'] or '' }}"
+                    placeholder="請從下方日曆選擇日期"
+                    readonly
+                >
+                <button
+                    type="button"
+                    id="clearExpiryDate"
+                    style="margin-top: 8px; padding: 8px 14px; border: 1px solid #ccc; border-radius: 8px; background: #f3f4f6; cursor: pointer;"
+                >
+                    清除保存期限
+                </button>
+                <div id="expiry_weekday" style="margin-top: 8px; color: inherit; font-weight: normal;">
+                    星期：尚未選擇日期
+                </div>
+
+                <div class="date-picker-box">
+
+                    <div class="calendar-toolbar">
+
+                        <button
+                            type="button"
+                            class="calendar-nav"
+                            id="prevMonth"
+                            aria-label="上一個月"
+                        >
+                            ‹
+                        </button>
+
+                        <div class="calendar-month">
+
+                            <select
+                                id="calendarYear"
+                                aria-label="選擇年份"
+                            ></select>
+
+                            <select
+                                id="calendarMonth"
+                                aria-label="選擇月份"
+                            ></select>
+
+                        </div>
+
+                        <button
+                            type="button"
+                            class="calendar-nav"
+                            id="nextMonth"
+                            aria-label="下一個月"
+                        >
+                            ›
+                        </button>
+
+                    </div>
+
+                    <div class="calendar-weekdays">
+                        <span>日</span>
+                        <span>一</span>
+                        <span>二</span>
+                        <span>三</span>
+                        <span>四</span>
+                        <span>五</span>
+                        <span>六</span>
+                    </div>
+
+                    <div
+                        class="calendar-days"
+                        id="calendarDays"
+                    ></div>
+
+                    <div class="calendar-hint">
+                        請選擇正確的年份、月份與日期。
+                        點選日期後，會自動填入保存期限。
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <button
+                type="submit"
+                class="save-button"
+            >
+                💾 儲存修改
+            </button>
+
+
+        </form>
+
+
+        <a
+            href="{{ url_for(
+                'item_detail',
+                item_id=item['id']
+            ) }}"
+            class="back-button"
+        >
+            ↩ 返回詳細資料
+        </a>
+
+
+    </div>
+
+
+    <!-- 資料追蹤資訊 -->
+    <div class="card">
+
+        <div class="title">
+            🔎 資料追蹤資訊
+        </div>
+
+        <div class="row">
+            <span class="label">
+                資料庫 ID
+            </span>
+            <span class="value">
+                #{{ item["id"] }}
+            </span>
+        </div>
+
+        <div class="row">
+            <span class="label">
+                圖片檔名
+            </span>
+            <span class="value" style="word-break: break-all;">
+                {{ item["image_filename"] or "無圖片檔案" }}
+            </span>
+        </div>
+
+        <div class="row">
+            <span class="label">
+                Excel 工作表
+            </span>
+            <span class="value">
+                掃描紀錄
+            </span>
+        </div>
+
+    </div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const dateInput = document.getElementById("expiry_date");
+    const yearSelect = document.getElementById("calendarYear");
+    const monthSelect = document.getElementById("calendarMonth");
+    const daysContainer = document.getElementById("calendarDays");
+    const prevButton = document.getElementById("prevMonth");
+    const nextButton = document.getElementById("nextMonth");
+
+    if (
+        !dateInput ||
+        !yearSelect ||
+        !monthSelect ||
+        !daysContainer ||
+        !prevButton ||
+        !nextButton
+    ) {
+        return;
+    }
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    let viewYear = today.getFullYear();
+    let viewMonth = today.getMonth();
+
+    const originalValue = dateInput.value.trim();
+    const initialMatch = originalValue.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+
+    if (initialMatch) {
+        const initialDate = new Date(
+            Number(initialMatch[1]),
+            Number(initialMatch[2]) - 1,
+            Number(initialMatch[3])
+        );
+
+        if (
+            initialDate.getFullYear() === Number(initialMatch[1]) &&
+            initialDate.getMonth() === Number(initialMatch[2]) - 1 &&
+            initialDate.getDate() === Number(initialMatch[3])
+        ) {
+            viewYear = initialDate.getFullYear();
+            viewMonth = initialDate.getMonth();
+        }
+    }
+
+    // 年份可快速切換，並保留目前日期及未來 50 年。
+    const firstYear = Math.min(today.getFullYear(), viewYear);
+    const lastYear = Math.max(today.getFullYear() + 50, viewYear);
+
+    for (let year = firstYear; year <= lastYear; year++) {
+        const option = document.createElement("option");
+        option.value = year;
+        option.textContent = year + " 年";
+        yearSelect.appendChild(option);
+    }
+
+    for (let month = 0; month < 12; month++) {
+        const option = document.createElement("option");
+        option.value = month;
+        option.textContent = (month + 1) + " 月";
+        monthSelect.appendChild(option);
+    }
+
+    function formatDate(year, month, day) {
+        return [
+            year,
+            String(month + 1).padStart(2, "0"),
+            String(day).padStart(2, "0")
+        ].join("-");
+    }
+    function updateExpiryWeekday() {
+    const value = dateInput.value.trim();
+    const weekdayDisplay = document.getElementById("expiry_weekday");
+
+    if (!weekdayDisplay) return;
+
+    const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+
+    if (!match) {
+        weekdayDisplay.textContent = "星期：尚未選擇日期";
+        return;
+    }
+
+    const date = new Date(
+        Number(match[1]),
+        Number(match[2]) - 1,
+        Number(match[3])
+    );
+
+    if (
+        date.getFullYear() !== Number(match[1]) ||
+        date.getMonth() !== Number(match[2]) - 1 ||
+        date.getDate() !== Number(match[3])
+    ) {
+        weekdayDisplay.textContent = "日期格式不正確";
+        return;
+    }
+
+    const weekdays = ["日", "一", "二", "三", "四", "五", "六"];
+    weekdayDisplay.textContent = "(" + weekdays[date.getDay()] + ")";
+}
+
+    function renderCalendar() {
+        yearSelect.value = String(viewYear);
+        monthSelect.value = String(viewMonth);
+        daysContainer.replaceChildren();
+
+        const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+        const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+        const selectedValue = dateInput.value;
+
+        for (let i = 0; i < firstDay; i++) {
+            const empty = document.createElement("div");
+            empty.className = "calendar-day empty";
+            empty.setAttribute("aria-hidden", "true");
+            daysContainer.appendChild(empty);
+        }
+
+        for (let day = 1; day <= daysInMonth; day++) {
+            const button = document.createElement("button");
+            const dateValue = formatDate(viewYear, viewMonth, day);
+
+            button.type = "button";
+            button.className = "calendar-day";
+            button.textContent = day;
+            button.setAttribute("aria-label", dateValue);
+
+            if (dateValue === selectedValue) {
+                button.classList.add("selected");
+                button.setAttribute("aria-pressed", "true");
+            }
+
+            if (
+                viewYear === today.getFullYear() &&
+                viewMonth === today.getMonth() &&
+                day === today.getDate()
+            ) {
+                button.classList.add("today");
+            }
+
+            button.addEventListener("click", function () {
+                dateInput.value = dateValue;
+                updateExpiryWeekday();
+                renderCalendar();
+            });
+
+            daysContainer.appendChild(button);
+        }
+    }
+
+    yearSelect.addEventListener("change", function () {
+        viewYear = Number(yearSelect.value);
+        renderCalendar();
+    });
+
+    monthSelect.addEventListener("change", function () {
+        viewMonth = Number(monthSelect.value);
+        renderCalendar();
+    });
+
+    prevButton.addEventListener("click", function () {
+        viewMonth--;
+
+        if (viewMonth < 0) {
+            viewMonth = 11;
+            viewYear--;
+        }
+
+        if (viewYear < firstYear) {
+            viewYear = firstYear;
+            viewMonth = 0;
+        }
+
+        renderCalendar();
+    });
+
+    nextButton.addEventListener("click", function () {
+        viewMonth++;
+
+        if (viewMonth > 11) {
+            viewMonth = 0;
+            viewYear++;
+        }
+
+        if (viewYear > lastYear) {
+            viewYear = lastYear;
+            viewMonth = 11;
+        }
+
+        renderCalendar();
+    });
+
+    renderCalendar();
+
+        
+renderCalendar();
+
+    const clearButton = document.getElementById("clearExpiryDate");
+
+    if (clearButton) {
+        clearButton.addEventListener("click", function () {
+            dateInput.value = "";
+            updateExpiryWeekday();
+            renderCalendar();
+        });
+    }
+});
+</script>
+</body>
+</html>
+
+</body>
+
+</html>

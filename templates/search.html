@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>搜尋物品</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 20px;
+            background: #f5f7fa;
+            font-family: Arial, "Microsoft JhengHei", sans-serif;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 20px;
+            border-radius: 16px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+        }
+
+        .header h1 {
+            margin: 0 0 8px 0;
+            font-size: 26px;
+        }
+
+        .header p {
+            margin: 0;
+            color: #777;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .search-input {
+            flex: 1;
+            padding: 14px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+        }
+
+        .search-button {
+            padding: 14px 20px;
+            border: none;
+            border-radius: 10px;
+            background: #333;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .back-button {
+            display: inline-block;
+            margin-top: 15px;
+            padding: 10px 16px;
+            background: #eeeeee;
+            color: #333;
+            text-decoration: none;
+            border-radius: 10px;
+        }
+
+        .record-card {
+            background: white;
+            border-radius: 16px;
+            padding: 18px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+        }
+
+        .record-title {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 14px;
+        }
+
+        .record-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            padding: 9px 0;
+            border-bottom: 1px solid #eeeeee;
+        }
+
+        .record-row:last-child {
+            border-bottom: none;
+        }
+
+        .label {
+            color: #777;
+        }
+
+        .value {
+            font-weight: 500;
+            text-align: right;
+        }
+
+        .record-image {
+            width: 100%;
+            max-width: 300px;
+            border-radius: 12px;
+            margin-top: 15px;
+        }
+
+        .empty {
+            background: white;
+            padding: 40px 20px;
+            border-radius: 16px;
+            text-align: center;
+            color: #777;
+        }
+
+        @media (max-width: 600px) {
+
+            body {
+                padding: 12px;
+            }
+
+            .header h1 {
+                font-size: 22px;
+            }
+
+            .search-box {
+                flex-direction: column;
+            }
+
+            .search-button {
+                width: 100%;
+            }
+
+            .record-row {
+                flex-direction: column;
+                gap: 4px;
+            }
+
+            .value {
+                text-align: left;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+
+        <h1>🔍 搜尋物品</h1>
+
+        <p>依照商品名稱或分類搜尋已儲存的物品</p>
+
+        <form
+            class="search-box"
+            action="/search"
+            method="get"
+        >
+
+            <input
+                class="search-input"
+                type="text"
+                name="keyword"
+                value="{{ keyword }}"
+                placeholder="例如：YOI、食品、飲料"
+            >
+
+            <button
+                class="search-button"
+                type="submit"
+            >
+                搜尋
+            </button>
+
+        </form>
+
+        <a
+            href="/"
+            class="back-button"
+        >
+            ↩ 回到首頁
+        </a>
+
+    </div>
+
+
+    {% if items %}
+
+        {% for item in items %}
+
+        <div class="record-card">
+
+            <div class="record-title">
+                {{ item["product_name"] or "未辨識商品" }}
+            </div>
+
+            <div class="record-row">
+
+                <span class="label">
+                    數量
+                </span>
+
+                <span class="value">
+                    {{ item["quantity"] or "-" }}
+                    {{ item["unit"] or "" }}
+                </span>
+
+            </div>
+
+            <div class="record-row">
+
+                <span class="label">
+                    保存期限
+                </span>
+
+                <span class="value">
+                    {{ item["expiry_date"] or "-" }}
+                </span>
+
+            </div>
+
+            <div class="record-row">
+
+                <span class="label">
+                    掃描時間
+                </span>
+
+                <span class="value">
+                    {{ item["scan_time"] or "-" }}
+                </span>
+
+            </div>
+
+            {% if item["image_filename"] %}
+
+            <img
+                class="record-image"
+                src="{{ url_for(
+                    'uploaded_file',
+                    filename=item['image_filename']
+                ) }}"
+                alt="掃描圖片"
+            >
+
+            {% endif %}
+
+        </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <div class="empty">
+
+            {% if keyword %}
+                找不到符合「{{ keyword }}」的物品。
+            {% else %}
+                目前還沒有任何物品紀錄。
+            {% endif %}
+
+        </div>
+
+    {% endif %}
+
+</div>
+
+</body>
+
+</html>

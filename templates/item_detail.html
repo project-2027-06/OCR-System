@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>物品詳細資料</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+
+            margin: 0;
+
+            padding: 20px;
+
+            background: #f5f7fa;
+
+            font-family:
+                Arial,
+                "Microsoft JhengHei",
+                sans-serif;
+
+            color: #333;
+        }
+
+        .container {
+
+            max-width: 600px;
+
+            margin: auto;
+        }
+
+        .header {
+
+            background: white;
+
+            border-radius: 18px;
+
+            padding: 22px;
+
+            margin-bottom: 18px;
+
+            box-shadow:
+                0 4px 15px
+                rgba(0, 0, 0, 0.08);
+        }
+
+        .header h1 {
+
+            margin: 0;
+
+            font-size: 24px;
+        }
+
+        .card {
+
+            background: white;
+
+            border-radius: 18px;
+
+            padding: 22px;
+
+            margin-bottom: 18px;
+
+            box-shadow:
+                0 4px 15px
+                rgba(0, 0, 0, 0.08);
+        }
+
+        .title {
+
+            font-size: 22px;
+
+            font-weight: bold;
+
+            margin-bottom: 20px;
+        }
+
+        .row {
+
+            display: flex;
+
+            justify-content: space-between;
+
+            gap: 20px;
+
+            padding: 14px 0;
+
+            border-bottom: 1px solid #eee;
+        }
+
+        .row:last-child {
+
+            border-bottom: none;
+        }
+
+        .label {
+
+            color: #777;
+
+            font-weight: bold;
+        }
+
+        .value {
+
+            text-align: right;
+
+            word-break: break-word;
+        }
+
+        .record-image {
+
+            width: 100%;
+
+            max-height: 400px;
+
+            object-fit: contain;
+
+            border-radius: 14px;
+
+            margin-top: 10px;
+
+            background: #f1f1f1;
+        }
+
+        .back-button {
+
+            display: block;
+
+            width: 100%;
+
+            padding: 14px;
+
+            text-align: center;
+
+            text-decoration: none;
+
+            background: #eeeeee;
+
+            color: #333;
+
+            border-radius: 12px;
+
+            font-weight: bold;
+
+        }
+
+        .back-button:active {
+
+            transform: scale(0.98);
+        }
+
+        @media (max-width: 480px) {
+
+            body {
+                padding: 12px;
+            }
+
+            .row {
+                flex-direction: column;
+                gap: 6px;
+            }
+
+            .value {
+                text-align: left;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+<div class="container">
+
+
+    <div class="header">
+
+        <h1>
+            📦 物品詳細資料
+        </h1>
+
+    </div>
+
+
+    <div class="card">
+
+        <div class="title">
+
+            {{ item["product_name"] or "未辨識商品" }}
+
+        </div>
+
+
+        <div class="row">
+
+            <span class="label">
+                數量
+            </span>
+
+            <span class="value">
+
+                {{ item["quantity"] or "-" }}
+
+                {{ item["unit"] or "" }}
+
+            </span>
+
+        </div>
+
+
+        <div class="row">
+
+            <span class="label">
+                保存期限
+            </span>
+
+            <span class="value">
+
+                <span id="expiry_date_display">{{ item["expiry_date"] or "-" }}</span>
+                <span id="expiry_weekday_detail" style="color: inherit; font-weight: normal;"></span>
+            </span>
+
+        </div>
+
+
+        <div class="row">
+
+            <span class="label">
+                掃描時間
+            </span>
+
+            <span class="value">
+
+                <span class="weekday-date" data-date="{{ item['scan_time'] or '' }}">{{ item["scan_time"] or "-" }}</span>
+
+            </span>
+
+        </div>
+
+        <div class="row">
+
+            <span class="label">
+                最後修改時間
+            </span>
+
+            <span class="value">
+
+                <span class="weekday-date" data-date="{{ item['updated_time'] or '' }}">{{ item["updated_time"] or "尚未修改" }}</span>
+
+            </span>
+
+        </div>
+
+        <div class="row">
+
+            <span class="label">
+                商品分類
+            </span>
+
+            <span class="value">
+
+                {{ item["category"] or "尚未分類" }}
+
+            </span>
+
+        </div>
+
+
+        <div class="row">
+
+            <span class="label">
+                子分類
+            </span>
+
+            <span class="value">
+
+                {{ item["subcategory"] or "尚未分類" }}
+
+            </span>
+
+        </div>
+
+
+    </div>
+
+    
+    <!-- 資料追蹤資訊 -->
+    <div class="card">
+
+        <div class="title">
+            🔎 資料追蹤資訊
+        </div>
+
+        <div class="row">
+            <span class="label">
+                資料庫 ID
+            </span>
+            <span class="value">
+                #{{ item["id"] }}
+            </span>
+        </div>
+
+        <div class="row">
+            <span class="label">
+                圖片檔名
+            </span>
+            <span class="value" style="word-break: break-all;">
+                {{ item["image_filename"] or "無圖片檔案" }}
+            </span>
+        </div>
+
+        <div class="row">
+            <span class="label">
+                Excel 工作表
+            </span>
+            <span class="value">
+                掃描紀錄
+            </span>
+        </div>
+
+    </div>
+
+    {% if item["image_filename"] %}
+
+    <div class="card">
+
+        <div class="title">
+            📷 原始掃描圖片
+        </div>
+
+        <img
+            class="record-image"
+            src="{{ url_for(
+                'uploaded_file',
+                filename=item['image_filename']
+            ) }}"
+            alt="掃描圖片"
+        >
+
+    </div>
+
+    {% endif %}
+
+
+    <div class="card">
+
+        <div class="title">
+            🔎 OCR 辨識資料
+        </div>
+
+
+        <div class="row">
+
+            <span class="label">
+                OCR 信心度
+            </span>
+
+            <span class="value">
+
+                {{ "%.2f"|format(
+                    item["ocr_confidence"] or 0
+                ) }}
+
+            </span>
+
+        </div>
+
+
+        <div class="row">
+
+            <span class="label">
+                原始 OCR 文字
+            </span>
+
+            <span class="value">
+
+                {{ item["ocr_text"] or "-" }}
+
+            </span>
+
+        </div>
+
+    </div>
+
+
+    <a
+        href="{{ url_for(
+            'edit_item',
+            item_id=item['id']
+        ) }}"
+        class="back-button"
+    >
+        ✏️ 編輯物品
+    </a>
+
+    
+    <form
+        method="POST"
+        action="{{ url_for(
+            'delete_item',
+            item_id=item['id']
+        ) }}"
+        onsubmit="return confirm('確定要刪除這筆物品紀錄嗎？刪除後將無法復原。');"
+    >
+        <button
+            type="submit"
+            class="back-button"
+            style="background-color: #dc2626; color: white; border: none; cursor: pointer;"
+        >
+            🗑️ 刪除物品
+        </button>
+    </form>
+
+    <a
+        href="javascript:history.back()"
+        class="back-button"
+    >
+        ↩ 返回上一頁
+    </a>
+    
+    <div style="display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin: 20px 0;">
+        <a href="{{ url_for('records') }}"
+           class="back-button"
+           style="text-decoration: none;">
+            返回物品紀錄
+        </a>
+
+        <a href="{{ url_for('index') }}"
+           class="back-button"
+           style="text-decoration: none;">
+            返回首頁
+        </a>
+    </div>
+
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const dateElement = document.getElementById("expiry_date_display");
+    const weekdayElement = document.getElementById("expiry_weekday_detail");
+
+    if (!dateElement || !weekdayElement) return;
+
+    const value = dateElement.textContent.trim();
+    const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+
+    if (!match) return;
+
+    const date = new Date(
+        Number(match[1]),
+        Number(match[2]) - 1,
+        Number(match[3])
+    );
+
+    if (
+        date.getFullYear() !== Number(match[1]) ||
+        date.getMonth() !== Number(match[2]) - 1 ||
+        date.getDate() !== Number(match[3])
+    ) return;
+
+    const weekdays = ["日", "一", "二", "三", "四", "五", "六"];
+    weekdayElement.textContent = "(" + weekdays[date.getDay()] + ")";
+});
+</script>
+<script>
+document.querySelectorAll(".weekday-date").forEach(function (element) {
+    const value = element.dataset.date.trim();
+
+    if (!value || value === "-") return;
+
+    const match = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
+
+    if (!match) return;
+
+    const date = new Date(
+        Number(match[1]),
+        Number(match[2]) - 1,
+        Number(match[3])
+    );
+
+    if (
+        date.getFullYear() !== Number(match[1]) ||
+        date.getMonth() !== Number(match[2]) - 1 ||
+        date.getDate() !== Number(match[3])
+    ) return;
+
+    const weekdays = ["日", "一", "二", "三", "四", "五", "六"];
+
+    const timePart = value.match(/^\d{4}-\d{2}-\d{2}(.*)$/);
+
+    if (timePart) {
+        const remainder = timePart[1].trim();
+        const timeMatch = remainder.match(/^(\d{2}:\d{2}:\d{2})$/);
+
+        element.textContent =
+            match[0] + "(" + weekdays[date.getDay()] + ")" +
+            (timeMatch ? timeMatch[1] : remainder);
+    }
+});
+</script>
+</body>
+
+</html>

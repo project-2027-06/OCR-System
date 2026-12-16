@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>OCR 辨識結果</title>
+
+    <style>
+
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 700px;
+            margin: auto;
+            padding: 30px 20px;
+            background-color: #f5f5f5;
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        .box {
+            background: white;
+            padding: 25px;
+            margin-top: 20px;
+            border-radius: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .image-box {
+            text-align: center;
+        }
+
+        img {
+            display: block;
+            max-width: 100%;
+            max-height: 400px;
+            margin: 20px auto;
+            border-radius: 10px;
+        }
+
+        .info {
+            margin: 15px 0;
+            padding: 15px;
+            background-color: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        .label {
+            font-weight: bold;
+            color: #555;
+        }
+
+        .value {
+            font-size: 20px;
+            margin-top: 5px;
+        }
+
+        .text-item {
+            padding: 15px;
+            margin: 10px 0;
+            background-color: #f1f1f1;
+            border-radius: 8px;
+        }
+
+        .score {
+            color: #666;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+        .back-button {
+            display: block;
+            width: 100%;
+            padding: 15px 0;
+            margin-top: 20px;
+            background-color: #333;
+            color: white;
+            text-align: center;
+            text-decoration: none;
+            border-radius: 10px;
+        }
+
+        
+        .edit-input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px;
+            margin-top: 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 16px;
+            background: #ffffff;
+        }
+
+        .edit-input:focus {
+            outline: 2px solid #93c5fd;
+            border-color: #3b82f6;
+        }
+
+        .confirm-button {
+            display: block;
+            width: 100%;
+            margin-top: 24px;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            background: #2563eb;
+            color: white;
+            font-size: 17px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .confirm-button:hover {
+            background: #1d4ed8;
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+    <h1>🔍 OCR 辨識結果</h1>
+
+
+    <!-- ========================= -->
+    <!-- 原始圖片 -->
+    <!-- ========================= -->
+
+    <div class="box image-box">
+
+        <h2>📷 原始圖片</h2>
+
+        <p>
+            圖片檔名：{{ filename }}
+        </p>
+
+        <img
+            src="{{ url_for('uploaded_file', filename=filename) }}"
+            alt="掃描圖片"
+        >
+
+    </div>
+
+    
+    <!-- ========================= -->
+    <!-- OCR 辨識結果確認與修改 -->
+    <!-- ========================= -->
+
+    <div class="box">
+        <h2>📦 確認 OCR 辨識結果</h2>
+
+        <p>請檢查辨識內容。如果有錯誤，可以直接修改後再儲存。</p>
+
+        
+        <form action="{{ url_for('confirm_scan') }}" method="post" onsubmit="const btn = this.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = '儲存中，請稍候...';">
+            <input type="hidden" name="token" value="{{ token }}">
+
+            <div class="info">
+                <label class="label" for="product_name">商品名稱</label>
+                <input
+                    class="edit-input"
+                    id="product_name"
+                    name="product_name"
+                    type="text"
+                    value="{{ product_name }}"
+                    required
+                >
+            </div>
+
+            <div class="info">
+                <label class="label" for="quantity">數量</label>
+                <input
+                    class="edit-input"
+                    id="quantity"
+                    name="quantity"
+                    type="number"
+                    min="0"
+                    step="any"
+                    value="{{ quantity }}"
+                    required
+                >
+            </div>
+
+            <div class="info">
+                <label class="label" for="unit">單位</label>
+                <input
+                    class="edit-input"
+                    id="unit"
+                    name="unit"
+                    type="text"
+                    value="{{ unit }}"
+                >
+            </div>
+
+            
+            <div class="info">
+                <label class="label" for="expiry_year">保存期限</label>
+
+                <!-- 真正送到後端的日期欄位 -->
+                <input
+                    type="hidden"
+                    id="expiry_date"
+                    name="expiry_date"
+                    value="{{ expiry_date or '' }}"
+                >
+
+                <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+                    <select class="edit-input" id="expiry_year" aria-label="年份"
+                            style="flex:1; min-width:90px;">
+                        <option value="">年</option>
+                    </select>
+
+                    <select class="edit-input" id="expiry_month" aria-label="月份"
+                            style="flex:1; min-width:75px;">
+                        <option value="">月</option>
+                    </select>
+
+                    <select class="edit-input" id="expiry_day" aria-label="日期"
+                            style="flex:1; min-width:75px;">
+                        <option value="">日</option>
+                    </select>
+                </div>
+
+                <div style="margin-top:10px;">
+                    <label for="expiry_calendar">或使用日曆選擇</label>
+                    <input
+                        class="edit-input"
+                        id="expiry_calendar"
+                        type="date"
+                        value="{{ expiry_date or '' }}"
+                    >
+                </div>
+
+                <div
+                    id="expiry_weekday"
+                    style="margin-top:8px; font-weight:bold; color:#1d4ed8;"
+                >
+                    星期幾：尚未選擇
+                </div>
+            </div>
+            
+            <button class="confirm-button" type="submit">
+                ✓ 確認儲存
+            </button>
+        </form>
+    </div>
+
+
+    <!-- ========================= -->
+    <!-- 原始 OCR 辨識結果 -->
+    <!-- ========================= -->
+
+    <div class="box">
+
+        <h2>📝 OCR 原始辨識結果</h2>
+
+
+        {% if texts %}
+
+            {% for text in texts %}
+
+                <div class="text-item">
+
+                    <strong>
+                        {{ text }}
+                    </strong>
+
+
+                    {% if loop.index0 < scores|length %}
+
+                        <div class="score">
+
+                            OCR 信心度：
+                            {{ "%.2f"|format(scores[loop.index0] * 100) }}%
+
+                        </div>
+
+                    {% endif %}
+
+                </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <p>
+                ⚠️ 沒有辨識到文字
+            </p>
+
+        {% endif %}
+
+    </div>
+
+
+    <!-- ========================= -->
+    <!-- 再次掃描 -->
+    <!-- ========================= -->
+
+    <a href="/" class="back-button">
+
+        🔄 再掃描一次
+
+    </a>
+
+    <!-- 查看物品紀錄 -->
+    <a href="/records" class="back-button">
+        📋 查看物品紀錄
+    </a>
+
+
+<script>
+(function () {
+    const dateInput = document.getElementById("expiry_date");
+    const yearSelect = document.getElementById("expiry_year");
+    const monthSelect = document.getElementById("expiry_month");
+    const daySelect = document.getElementById("expiry_day");
+    const calendar = document.getElementById("expiry_calendar");
+    const weekday = document.getElementById("expiry_weekday");
+
+    if (!dateInput || !yearSelect || !monthSelect ||
+        !daySelect || !calendar || !weekday) return;
+
+    const today = new Date();
+    const initialYear = today.getFullYear();
+
+    for (let year = initialYear - 5; year <= initialYear + 20; year++) {
+        const option = new Option(year + " 年", year);
+        yearSelect.add(option);
+    }
+
+    for (let month = 1; month <= 12; month++) {
+        monthSelect.add(new Option(month + " 月", month));
+    }
+
+
+    function updateDays(selectedDay) {
+        const year = Number(yearSelect.value);
+        const month = Number(monthSelect.value);
+        const previousDay = Number(selectedDay || daySelect.value);
+
+        const count = year && month
+            ? new Date(year, month, 0).getDate()
+            : 31;
+
+        daySelect.innerHTML = '<option value="">日</option>';
+
+        for (let day = 1; day <= count; day++) {
+            daySelect.add(new Option(day + " 日", day));
+        }
+
+        if (previousDay) {
+            daySelect.value = Math.min(previousDay, count);
+        }
+    }
+
+    function updateDate() {
+        const year = Number(yearSelect.value);
+        const month = Number(monthSelect.value);
+        const day = Number(daySelect.value);
+
+        if (!year || !month || !day) {
+            dateInput.value = "";
+            calendar.value = "";
+            weekday.textContent = "星期幾：尚未選擇";
+            return;
+        }
+
+        const date = new Date(year, month - 1, day);
+        if (date.getFullYear() !== year ||
+            date.getMonth() !== month - 1 ||
+            date.getDate() !== day) {
+            weekday.textContent = "日期無效，請重新選擇";
+            return;
+        }
+        const iso = [
+            year,
+            String(month).padStart(2, "0"),
+            String(day).padStart(2, "0")
+        ].join("-");
+
+        dateInput.value = iso;
+        calendar.value = iso;
+
+        const days = ["星期日", "星期一", "星期二",
+                      "星期三", "星期四", "星期五", "星期六"];
+
+        const weekdayText = days[date.getDay()];
+
+        weekday.innerText = "日期：" + iso + "（" + weekdayText + "）";
+        weekday.style.display = "block";
+        weekday.style.visibility = "visible";
+        weekday.style.color = "#1d4ed8";
+
+        weekday.style.display = "block";
+    }
+
+    function setDate(value) {
+        if (!value) {
+            yearSelect.value = "";
+            monthSelect.value = "";
+            updateDays("");
+            daySelect.value = "";
+            updateDate();
+            return;
+        }
+
+        const parts = value.split("-").map(Number);
+        if (parts.length !== 3 || parts.some(n => !n)) return;
+
+        const [year, month, day] = parts;
+
+        if (![...yearSelect.options].some(o => Number(o.value) === year)) {
+            yearSelect.add(new Option(year + " 年", year));
+        }
+
+        yearSelect.value = year;
+        monthSelect.value = month;
+        updateDays(day);
+        daySelect.value = day;
+        updateDate();
+    }
+
+    yearSelect.addEventListener("change", () => {
+        updateDays();
+        updateDate();
+    });
+
+    monthSelect.addEventListener("change", () => {
+        updateDays();
+        updateDate();
+    });
+
+    daySelect.addEventListener("change", updateDate);
+
+    calendar.addEventListener("change", () => {
+        setDate(calendar.value);
+    });
+
+    setDate(dateInput.value);
+})();
+</script>
+
+</body>
+</html>

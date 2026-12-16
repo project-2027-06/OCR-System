@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>物品紀錄</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        /* 這裡保留你原本的所有 CSS */
+
+        /* 保存期限狀態標籤 */
+        .expiry-badge {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 7px 11px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .expiry-expired {
+            background-color: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .expiry-expiring {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+
+        .expiry-normal {
+            background-color: #dcfce7;
+            color: #166534;
+        }
+
+        .expiry-unknown {
+            background-color: #e5e7eb;
+            color: #4b5563;
+        }
+
+        body {
+            margin: 0;
+            padding: 20px;
+            background: #f5f7fa;
+            font-family: Arial, "Microsoft JhengHei", sans-serif;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 20px;
+            border-radius: 16px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+        }
+
+        .header h1 {
+            margin: 0 0 8px 0;
+            font-size: 26px;
+        }
+
+        .header p {
+            margin: 0;
+            color: #777;
+        }
+
+        .back-button {
+            display: inline-block;
+            margin-top: 15px;
+            padding: 10px 16px;
+            background: #eeeeee;
+            color: #333;
+            text-decoration: none;
+            border-radius: 10px;
+        }
+
+        .record-card {
+            background: white;
+            border-radius: 16px;
+            padding: 18px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+        }
+
+        .record-title {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 14px;
+        }
+
+        .record-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            padding: 9px 0;
+            border-bottom: 1px solid #eeeeee;
+        }
+
+        .record-row:last-child {
+            border-bottom: none;
+        }
+
+        .label {
+            color: #777;
+        }
+
+        .value {
+            font-weight: 500;
+            text-align: right;
+        }
+
+        .record-image {
+            width: 100%;
+            max-width: 300px;
+            border-radius: 12px;
+            margin-top: 15px;
+        }
+
+        .empty {
+            background: white;
+            padding: 40px 20px;
+            border-radius: 16px;
+            text-align: center;
+            color: #777;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 12px;
+            }
+
+            .header h1 {
+                font-size: 22px;
+            }
+
+            .record-row {
+                flex-direction: column;
+                gap: 4px;
+            }
+
+            .value {
+                text-align: left;
+            }
+        }
+        
+        /* 保存期限總覽 */
+        .expiry-summary {
+            background: white;
+            padding: 20px;
+            border-radius: 16px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+        }
+
+        .expiry-summary h2 {
+            margin: 0 0 16px 0;
+            font-size: 20px;
+            color: #333;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .summary-card {
+            padding: 16px 10px;
+            border-radius: 12px;
+            text-align: center;
+            min-width: 0;
+        }
+
+        .summary-total {
+            background: #eff6ff;
+            color: #1d4ed8;
+        }
+
+        .summary-expired {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .summary-expiring {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .summary-normal {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .summary-unknown {
+            background: #f3f4f6;
+            color: #4b5563;
+        }
+
+        .summary-label {
+            font-size: 13px;
+            font-weight: bold;
+            line-height: 1.5;
+        }
+
+        .summary-number {
+            font-size: 30px;
+            font-weight: bold;
+            margin-top: 8px;
+        }
+
+        .summary-unit {
+            font-size: 12px;
+            margin-top: 2px;
+        }
+
+        @media (max-width: 700px) {
+            .summary-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .summary-card:first-child {
+                grid-column: 1 / -1;
+            }
+        }
+
+        
+        .tracking-info {
+            background: white;
+            border: 1px solid #eeeeee;
+            border-radius: 14px;
+            padding: 18px;
+            margin-top: 18px;
+        }
+
+        .tracking-title {
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+        .tracking-info .record-row:last-child {
+            border-bottom: none;
+        }
+    </style>
+</head>
+
+<body>
+
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div
+                style="
+                    padding: 14px;
+                    margin: 12px 0;
+                    border-radius: 10px;
+                    background-color: #dcfce7;
+                    color: #166534;
+                    border: 1px solid #86efac;
+                    font-weight: bold;
+                "
+            >
+                ✅ {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+<div class="container">
+
+    <div class="header">
+        <h1>📋 物品紀錄</h1>
+        <p>查看所有已掃描並儲存的物品資料</p>
+
+        <a href="/" class="back-button">
+            ↩ 回到首頁
+        </a>
+    </div>
+
+
+<!-- 保存期限總覽 -->
+    <div class="expiry-summary">
+        <h2>📊 保存期限總覽</h2>
+
+        <div class="summary-grid">
+
+            <div class="summary-card summary-total">
+                <div class="summary-label">物品總數</div>
+                <div class="summary-number">
+                    {{ expiry_summary.total }}
+                </div>
+                <div class="summary-unit">項</div>
+            </div>
+
+            <div class="summary-card summary-expired">
+                <div class="summary-label">🔴 已過期</div>
+                <div class="summary-number">
+                    {{ expiry_summary.expired }}
+                </div>
+                <div class="summary-unit">項</div>
+            </div>
+
+            <div class="summary-card summary-expiring">
+                <div class="summary-label">🟡 30 天內到期</div>
+                <div class="summary-number">
+                    {{ expiry_summary.expiring }}
+                </div>
+                <div class="summary-unit">項</div>
+            </div>
+
+            <div class="summary-card summary-normal">
+                <div class="summary-label">🟢 期限正常</div>
+                <div class="summary-number">
+                    {{ expiry_summary.normal }}
+                </div>
+                <div class="summary-unit">項</div>
+            </div>
+
+            <div class="summary-card summary-unknown">
+                <div class="summary-label">⚪ 未設定／日期錯誤</div>
+                <div class="summary-number">
+                    {{ expiry_summary.unknown }}
+                </div>
+                <div class="summary-unit">項</div>
+            </div>
+
+        </div>
+    </div>    
+
+
+
+{% if selected_date %}
+
+    <div class="record-card">
+
+        <div class="record-title">
+            📅 {{ selected_date }}
+        </div>
+
+        <div class="record-row">
+
+            <span class="label">
+                當日物品
+            </span>
+
+            <span class="value">
+                {{ selected_items|length }} 項
+            </span>
+
+        </div>
+
+        <a
+            href="/records"
+            class="back-button"
+        >
+            ↩ 返回日期列表
+        </a>
+
+    </div>
+
+
+    {% for item in selected_items %}
+
+    <div class="record-card">
+
+        <a
+            href="{{ url_for('item_detail', item_id=item['id']) }}"
+            class="record-title"
+        >
+            {{ item["product_name"] or "未辨識商品" }}
+        </a>
+
+        {% set expiry = get_expiry_status(item["expiry_date"]) %}
+        <div class="expiry-badge expiry-{{ expiry.status }}">
+            {% if expiry.status == "expired" %}
+                🔴 已過期
+            {% elif expiry.status == "expiring" %}
+                🟡 即將到期
+                {% if expiry.days_left == 0 %}
+                    （今天到期）
+                {% else %}
+                    （剩 {{ expiry.days_left }} 天）
+                {% endif %}
+            {% elif expiry.status == "normal" %}
+                🟢 期限正常（剩 {{ expiry.days_left }} 天）
+            {% else %}
+                ⚪ {{ expiry.label }}
+            {% endif %}
+        </div>
+
+        <div class="record-row">
+
+            <span class="label">
+                數量
+            </span>
+
+            <span class="value">
+                {{ item["quantity"] or "-" }}
+                {{ item["unit"] or "" }}
+            </span>
+
+        </div>
+
+        <div class="record-row">
+
+            <span class="label">
+                保存期限
+            </span>
+
+            <span class="value">
+                <span class="weekday-date" data-date="{{ item['expiry_date'] or '' }}">{{ item["expiry_date"] or "-" }}</span>
+            </span>
+
+        </div>
+
+        <div class="record-row">
+
+            <span class="label">
+                掃描時間
+            </span>
+
+            <span class="value">
+                <span class="weekday-date" data-date="{{ item['scan_time'] or '' }}">{{ item["scan_time"] or "-" }}</span>
+            </span>
+
+        </div>
+
+        
+        <!-- 資料追蹤資訊 -->
+        <div class="tracking-info">
+
+            <div class="tracking-title">
+                🔎 資料追蹤資訊
+            </div>
+
+            <div class="record-row">
+                <span class="label">
+                    資料庫 ID
+                </span>
+                <span class="value">
+                    #{{ item["id"] }}
+                </span>
+            </div>
+
+            <div class="record-row">
+                <span class="label">
+                    圖片檔名
+                </span>
+                <span class="value" style="word-break: break-all;">
+                    {{ item["image_filename"] or "無圖片檔案" }}
+                </span>
+            </div>
+
+            <div class="record-row">
+                <span class="label">
+                    Excel 工作表
+                </span>
+                <span class="value">
+                    掃描紀錄
+                </span>
+            </div>
+
+        </div>
+
+        {% if item["image_filename"] %}
+
+        <img
+            class="record-image"
+            src="{{ url_for(
+                'uploaded_file',
+                filename=item['image_filename']
+            ) }}"
+            alt="掃描圖片"
+        >
+
+        {% endif %}
+
+    </div>
+
+    {% endfor %}
+
+
+{% elif grouped_items %}
+
+    {% for date, items in grouped_items.items() %}
+
+    <div class="record-card">
+
+        <div class="record-title">
+            📅 {{ date }}
+        </div>
+
+        <div class="record-row">
+
+            <span class="label">
+                當日新增物品
+            </span>
+
+            <span class="value">
+                {{ items|length }} 項
+            </span>
+
+        </div>
+
+        <a
+            href="{{ url_for('records', date=date) }}"
+            class="back-button"
+        >
+            查看當日物品 →
+        </a>
+
+    </div>
+
+    {% endfor %}
+
+
+{% else %}
+
+    <div class="empty">
+        目前還沒有任何物品紀錄。
+    </div>
+
+{% endif %}
+        
+</div>
+<script>
+document.querySelectorAll(".weekday-date").forEach(function (element) {
+    const value = element.dataset.date.trim();
+
+    if (!value || value === "-") return;
+
+    const match = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
+
+    if (!match) return;
+
+    const date = new Date(
+        Number(match[1]),
+        Number(match[2]) - 1,
+        Number(match[3])
+    );
+
+    if (
+        date.getFullYear() !== Number(match[1]) ||
+        date.getMonth() !== Number(match[2]) - 1 ||
+        date.getDate() !== Number(match[3])
+    ) return;
+
+    const weekdays = ["日", "一", "二", "三", "四", "五", "六"];
+
+    const timePart = value.match(/^\d{4}-\d{2}-\d{2}(.*)$/);
+
+    if (timePart) {
+        const remainder = timePart[1].trim();
+        const timeMatch = remainder.match(/^(\d{2}:\d{2}:\d{2})$/);
+
+        element.textContent =
+            match[0] + "(" + weekdays[date.getDay()] + ")" +
+            (timeMatch ? timeMatch[1] : remainder);
+    }
+});
+</script>
+</body>
+</html>
