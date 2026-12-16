@@ -142,19 +142,6 @@ def get_expiry_status(expiry_date):
         "days_left": days_left
     }
 
-# =========================
-# 初始化 PaddleOCR
-# =========================
-print("正在載入 PaddleOCR...")
-
-ocr = PaddleOCR(
-    lang="ch",
-    enable_mkldnn=False
-)
-
-print("PaddleOCR 載入完成！")
-
-
 def get_expiry_summary():
     """統計資料庫中所有物品的保存期限狀態。"""
     conn = get_db_connection()
