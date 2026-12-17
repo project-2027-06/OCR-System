@@ -91,13 +91,18 @@ initialize_database()
 initialize_excel()
 
 # =========================
-# 初始化 PaddleOCR
+# 初始化 PaddleOCR（整個系統只載入一次）
 # =========================
 print("正在載入 PaddleOCR...")
+
 ocr = PaddleOCR(
     lang="ch",
-    enable_mkldnn=False
+    enable_mkldnn=False,
+    use_doc_orientation_classify=False,
+    use_doc_unwarping=False,
+    use_textline_orientation=False
 )
+
 print("PaddleOCR 載入完成！")
 
 
@@ -651,13 +656,7 @@ def scan():
     # =========================
     print("開始影像前處理...")
 
-    ocr = PaddleOCR(
-        lang="ch",
-        enable_mkldnn=False,
-        use_doc_orientation_classify=False,
-        use_doc_unwarping=False,
-        use_textline_orientation=False
-    )
+    
 
     # =========================
     # 影像前處理
