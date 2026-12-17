@@ -1018,61 +1018,62 @@ def scan():
     print("數量：", quantity)
     print("單位：", unit)
 
-    
     # =========================
-    # 3. 找商品名稱（改善版）
+    # 3. 找商品名稱（商品包裝版）
     # =========================
 
-    product_candidates = []
+    product_name = ""
 
-    for i, text in enumerate(texts):
+    # 優先從商品包裝明確標示的「品名」擷取
+    product_name_labels = [
+        "品名",
+        "商品名稱",
+        "產品名稱"
+    ]
+
+    for text in texts:
 
         text = text.strip()
 
         if not text:
             continue
 
-        # 排除數量及容量資訊
-        if re.search(r"數量|数量|容量", text):
-            continue
+        for label in product_name_labels:
 
-        # 排除已經判定為數量或單位的 OCR 區段
-        if i in quantity_indexes:
-            continue
+            # 尋找「品名：商品名稱」
+            pattern = (
+                re.escape(label)
+                + r"\s*[:：]\s*(.+)"
+            )
 
-        # 排除保存期限資訊
-        if any(label in text for label in expiry_labels):
-            continue
+            match = re.search(pattern, text)
 
-        # 排除獨立日期
-        if re.fullmatch(
-            r"\d{4}[./-]\d{1,2}[./-]\d{1,2}",
-            text
-        ):
-            continue
+            if match:
 
-        # 排除純數字及容量資訊
-        if re.fullmatch(
-            r"[\d\s./:-]+",
-            text
-        ):
-            continue
+                product_name = match.group(1).strip()
 
-        if re.fullmatch(
-            r"\d+(?:\.\d+)?\s*(" +
-            unit_pattern +
-            r")",
-            text,
-            re.IGNORECASE
-        ):
-            continue
+                break
 
-        if text not in product_candidates:
-            product_candidates.append(text)
+        if product_name:
+            break
 
-    if product_candidates:
 
-        product_name = "".join(product_candidates)
+    # =========================
+    # 商品名稱基本清理
+    # =========================
+
+    if product_name:
+
+        product_name = re.sub(
+            r"\s+",
+            " ",
+            product_name
+        ).strip()
+
+         product_name = product_name.strip(
+            "：:，,。；; "
+        )
+
 
     # =========================
     # 商品名稱校正
@@ -1088,8 +1089,9 @@ def scan():
             product_name
         ]
 
-    
 
+    print("===== 商品名稱解析結果 =====")
+    print("商品名稱：", product_name)
 
     # =========================
     # 儲存到 SQLite
