@@ -90,20 +90,23 @@ def initialize_excel():
 initialize_database()
 initialize_excel()
 
+
 # =========================
-# 初始化 PaddleOCR（整個系統只載入一次）
+# 初始化 PaddleOCR（使用 Tiny 輕量模型）
 # =========================
-print("正在載入 PaddleOCR...")
+print("正在載入 PaddleOCR Tiny 模型...")
 
 ocr = PaddleOCR(
-    lang="ch",
+    text_detection_model_name="PP-OCRv6_tiny_det",
+    text_recognition_model_name="PP-OCRv6_tiny_rec",
     enable_mkldnn=False,
     use_doc_orientation_classify=False,
     use_doc_unwarping=False,
     use_textline_orientation=False
 )
 
-print("PaddleOCR 載入完成！")
+print("PaddleOCR Tiny 模型載入完成！")
+
 
 
 def get_expiry_status(expiry_date):
