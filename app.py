@@ -680,7 +680,7 @@ def scan():
     # 將最大邊長提高至 1280
     # 保留更多商品標籤上的小字細節
 
-    max_side = 1280
+    max_side = 960
 
     scale = min(
         1.0,
@@ -706,15 +706,15 @@ def scan():
 
     contrast_enhancer = ImageEnhance.Contrast(image)
 
-    image = contrast_enhancer.enhance(1.3)
+    image = contrast_enhancer.enhance(1.2)
 
     # =========================
     # 3. 適度提升清晰度
     # =========================
 
-    sharpness_enhancer = ImageEnhance.Sharpness(image)
+    #sharpness_enhancer = ImageEnhance.Sharpness(image)
 
-    image = sharpness_enhancer.enhance(1.5)
+    #image = sharpness_enhancer.enhance(1.5)
 
     # =========================
     # 4. 輕微提升亮度
