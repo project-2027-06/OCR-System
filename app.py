@@ -100,7 +100,7 @@ print("正在載入 PaddleOCR Tiny 模型...")
 ocr = PaddleOCR(
     text_detection_model_name="PP-OCRv6_tiny_det",
     text_recognition_model_name="PP-OCRv6_tiny_rec",
-    enable_mkldnn=False,
+    enable_mkldnn=True,
     use_doc_orientation_classify=False,
     use_doc_unwarping=False,
     use_textline_orientation=False
