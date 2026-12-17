@@ -100,7 +100,7 @@ print("正在載入 PaddleOCR Tiny 模型...")
 ocr = PaddleOCR(
     text_detection_model_name="PP-OCRv6_tiny_det",
     text_recognition_model_name="PP-OCRv6_tiny_rec",
-    enable_mkldnn=True,
+    enable_mkldnn=False,
     use_doc_orientation_classify=False,
     use_doc_unwarping=False,
     use_textline_orientation=False
@@ -769,62 +769,65 @@ def scan():
 
 
     # =========================
-    # 檢查 PaddleOCR 輸出欄位
+    # 取得 PaddleOCR 辨識結果
     # =========================
 
-    print("===== PaddleOCR 輸出檢查 =====")
+    texts = []
+    scores = []
 
+    print("===== PaddleOCR 輸出檢查 =====")
     print("結果資料型態：", type(result))
 
     for i, res in enumerate(result):
 
         print(f"第 {i + 1} 筆辨識結果")
-
         print("資料型態：", type(res))
 
-        if isinstance(res, dict):
+        # PaddleOCR 3.x 的結果支援轉換成字典
+        if hasattr(res, "json"):
 
-            print("輸出欄位：", list(res.keys()))
+            res_data = res.json
 
-            print("辨識文字：", res.get("rec_texts", []))
+            if callable(res_data):
+                res_data = res_data()
 
-            print("信心度：", res.get("rec_scores", []))
+            if isinstance(res_data, dict):
+                res_data = res_data.get(
+                    "res",
+                    res_data
+                )
 
-            print("文字位置：", res.get("rec_polys", None))
+        elif isinstance(res, dict):
+            res_data = res
 
-            print("文字框：", res.get("rec_boxes", None))
+        else:
+            print("無法辨識的輸出格式，跳過此筆結果")
+            continue
+
+        if not isinstance(res_data, dict):
+            continue
+
+        rec_texts = res_data.get(
+            "rec_texts",
+            []
+        )
+
+        rec_scores = res_data.get(
+            "rec_scores",
+            []
+        )
+
+        texts.extend(rec_texts)
+        scores.extend(rec_scores)
 
     print("===== 輸出檢查結束 =====")
-    
-    # =========================
-    # 取得 OCR 文字
-    # =========================
-    texts = []
-    scores = []
-
-    for res in result:
-
-        if isinstance(res, dict):
-
-            rec_texts = res.get(
-                "rec_texts",
-                []
-            )
-
-            rec_scores = res.get(
-                "rec_scores",
-                []
-            )
-
-            texts.extend(rec_texts)
-            scores.extend(rec_scores)
-
 
     print("OCR 辨識結果：")
     print("文字：", texts)
     print("信心度：", scores)
 
     print("OCR 辨識完成！")
+
 
 
     # =========================
