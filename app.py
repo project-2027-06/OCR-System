@@ -660,12 +660,11 @@ def scan():
     print("開始影像前處理...")
 
     
-
     # =========================
     # 影像前處理
     # =========================
 
-    image = Image.open(filepath)
+    image = Image.open(filepath).convert("RGB")
 
     original_width, original_height = image.size
 
@@ -674,8 +673,14 @@ def scan():
         f"{original_width} x {original_height}"
     )
 
-    # 自動調整圖片大小，避免高解析度圖片占用過多記憶體
-    max_side = 960
+    # =========================
+    # 1. 自動調整圖片大小
+    # =========================
+
+    # 將最大邊長提高至 1280
+    # 保留更多商品標籤上的小字細節
+
+    max_side = 1280
 
     scale = min(
         1.0,
@@ -695,19 +700,34 @@ def scan():
         f"{new_width} x {new_height}"
     )
 
-
     # =========================
-    # 影像對比與清晰度調整
+    # 2. 適度提升對比度
     # =========================
 
-    # 適度提升對比，避免過度強化文字筆畫
     contrast_enhancer = ImageEnhance.Contrast(image)
-    image = contrast_enhancer.enhance(1.2)
 
-    # 暫時不額外銳化，保留原始文字邊緣
+    image = contrast_enhancer.enhance(1.3)
 
+    # =========================
+    # 3. 適度提升清晰度
+    # =========================
 
-    # 儲存 OCR 使用的圖片
+    sharpness_enhancer = ImageEnhance.Sharpness(image)
+
+    image = sharpness_enhancer.enhance(1.5)
+
+    # =========================
+    # 4. 輕微提升亮度
+    # =========================
+
+    brightness_enhancer = ImageEnhance.Brightness(image)
+
+    image = brightness_enhancer.enhance(1.05)
+
+    # =========================
+    # 5. 儲存前處理圖片
+    # =========================
+
     processed_filename = (
         f"processed_{filename}"
     )
@@ -717,7 +737,10 @@ def scan():
         processed_filename
     )
 
-    image.save(processed_filepath)
+    image.save(
+        processed_filepath,
+        quality=95
+    )
 
     print(
         f"前處理圖片已儲存："
@@ -733,7 +756,6 @@ def scan():
     result = ocr.predict(
         processed_filepath
     )
-
 
     # =========================
     # 取得 OCR 文字
