@@ -651,7 +651,13 @@ def scan():
     # =========================
     print("開始影像前處理...")
 
-    
+    ocr = PaddleOCR(
+        lang="ch",
+        enable_mkldnn=False,
+        use_doc_orientation_classify=False,
+        use_doc_unwarping=False,
+        use_textline_orientation=False
+    )
 
     # =========================
     # 影像前處理
