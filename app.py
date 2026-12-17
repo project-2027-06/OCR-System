@@ -692,11 +692,6 @@ def scan():
         f"{new_width} x {new_height}"
     )
 
-    print(
-        f"前處理後圖片大小："
-        f"{new_width} x {new_height}"
-    )
-
     contrast_enhancer = ImageEnhance.Contrast(image)
     image = contrast_enhancer.enhance(1.5)
 
