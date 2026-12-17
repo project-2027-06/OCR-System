@@ -1018,80 +1018,76 @@ def scan():
     print("數量：", quantity)
     print("單位：", unit)
 
-    # =========================
-    # 3. 找商品名稱（商品包裝版）
-    # =========================
 
-    product_name = ""
+# =========================
+# 3. 找商品名稱（商品包裝版）
+# =========================
 
-    # 優先從商品包裝明確標示的「品名」擷取
-    product_name_labels = [
-        "品名",
-        "商品名稱",
-        "產品名稱"
-    ]
+product_name = ""
 
-    for text in texts:
+# 優先從商品包裝明確標示的「品名」擷取
+product_name_labels = [
+    "品名",
+    "商品名稱",
+    "產品名稱"
+]
 
-        text = text.strip()
+for text in texts:
 
-        if not text:
-            continue
+    text = text.strip()
 
-        for label in product_name_labels:
+    if not text:
+        continue
 
-            # 尋找「品名：商品名稱」
-            pattern = (
-                re.escape(label)
-                + r"\s*[:：]\s*(.+)"
-            )
+    for label in product_name_labels:
 
-            match = re.search(pattern, text)
-
-            if match:
-
-                product_name = match.group(1).strip()
-
-                break
-
-        if product_name:
-            break
-
-
-    # =========================
-    # 商品名稱基本清理
-    # =========================
-
-    if product_name:
-
-        product_name = re.sub(
-            r"\s+",
-            " ",
-            product_name
-        ).strip()
-
-         product_name = product_name.strip(
-            "：:，,。；; "
+        pattern = (
+            re.escape(label)
+            + r"\s*[:：]\s*(.+)"
         )
 
+        match = re.search(pattern, text)
 
-    # =========================
-    # 商品名稱校正
-    # =========================
+        if match:
+            product_name = match.group(1).strip()
+            break
 
-    product_corrections = {
-        "YOI酸性水": "YOI鹼性水"
-    }
-
-    if product_name in product_corrections:
-
-        product_name = product_corrections[
-            product_name
-        ]
+    if product_name:
+        break
 
 
-    print("===== 商品名稱解析結果 =====")
-    print("商品名稱：", product_name)
+# =========================
+# 商品名稱基本清理
+# =========================
+
+if product_name:
+
+    product_name = re.sub(
+        r"\s+",
+        " ",
+        product_name
+    ).strip()
+
+    product_name = product_name.strip(
+        "：:，,。；; "
+    )
+
+
+# =========================
+# 商品名稱校正
+# =========================
+
+product_corrections = {
+    "YOI酸性水": "YOI鹼性水"
+}
+
+if product_name in product_corrections:
+    product_name = product_corrections[product_name]
+
+
+print("===== 商品名稱解析結果 =====")
+print("商品名稱：", product_name)
+
 
     # =========================
     # 儲存到 SQLite
