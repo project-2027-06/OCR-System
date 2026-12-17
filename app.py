@@ -8,6 +8,7 @@ from pathlib import Path
 from PIL import Image, ImageEnhance, ImageOps
 import sqlite3
 import secrets
+import time
 
 # =========================
 # APP 與雲端儲存路徑設定
@@ -756,9 +757,16 @@ def scan():
 
     print("開始 OCR 辨識...")
 
-    result = ocr.predict(
-        processed_filepath
+    ocr_start_time = time.perf_counter()
+
+    result = ocr.predict(processed_filepath)
+
+    ocr_elapsed_time = time.perf_counter() - ocr_start_time
+
+    print(
+        f"OCR 模型辨識耗時：{ocr_elapsed_time:.2f} 秒"
     )
+
 
     # =========================
     # 檢查 PaddleOCR 輸出欄位
