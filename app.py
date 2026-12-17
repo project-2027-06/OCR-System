@@ -695,13 +695,17 @@ def scan():
         f"{new_width} x {new_height}"
     )
 
-    contrast_enhancer = ImageEnhance.Contrast(image)
-    image = contrast_enhancer.enhance(1.5)
 
-    # 銳化圖片，提升小字與數字的辨識效果
-    image = image.filter(
-        ImageFilter.SHARPEN
-    )
+    # =========================
+    # 影像對比與清晰度調整
+    # =========================
+
+    # 適度提升對比，避免過度強化文字筆畫
+    contrast_enhancer = ImageEnhance.Contrast(image)
+    image = contrast_enhancer.enhance(1.2)
+
+    # 暫時不額外銳化，保留原始文字邊緣
+
 
     # 儲存 OCR 使用的圖片
     processed_filename = (
