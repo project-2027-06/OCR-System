@@ -758,6 +758,34 @@ def scan():
     )
 
     # =========================
+    # 檢查 PaddleOCR 輸出欄位
+    # =========================
+
+    print("===== PaddleOCR 輸出檢查 =====")
+
+    print("結果資料型態：", type(result))
+
+    for i, res in enumerate(result):
+
+        print(f"第 {i + 1} 筆辨識結果")
+
+        print("資料型態：", type(res))
+
+        if isinstance(res, dict):
+
+            print("輸出欄位：", list(res.keys()))
+
+            print("辨識文字：", res.get("rec_texts", []))
+
+            print("信心度：", res.get("rec_scores", []))
+
+            print("文字位置：", res.get("rec_polys", None))
+
+            print("文字框：", res.get("rec_boxes", None))
+
+    print("===== 輸出檢查結束 =====")
+    
+    # =========================
     # 取得 OCR 文字
     # =========================
     texts = []
