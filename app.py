@@ -666,19 +666,25 @@ def scan():
         f"{original_width} x {original_height}"
     )
 
-    # 對比度提升
-    scale = 2.0
+    # 自動調整圖片大小，避免高解析度圖片占用過多記憶體
+    max_side = 2000
 
-    new_width = int(
-        original_width * scale
+    scale = min(
+        1.0,
+        max_side / max(original_width, original_height)
     )
 
-    new_height = int(
-        original_height * scale
-    )
+    new_width = int(original_width * scale)
+    new_height = int(original_height * scale)
 
     image = image.resize(
-        (new_width, new_height)
+        (new_width, new_height),
+        Image.Resampling.LANCZOS
+    )
+
+    print(
+        f"前處理後圖片大小："
+        f"{new_width} x {new_height}"
     )
 
     print(
