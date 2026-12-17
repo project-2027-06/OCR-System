@@ -1061,6 +1061,7 @@ def scan():
     # 商品名稱基本清理
     # =========================
 
+
     if product_name:
 
         product_name = re.sub(
@@ -1072,6 +1073,23 @@ def scan():
         product_name = product_name.strip(
             "：:，,。；; "
         )
+
+        # =========================
+        # 商品名稱常見字形校正
+        # =========================
+
+        character_corrections = {
+            "纸": "紙",
+            "卫": "衛",
+            "生": "生",
+            "緒": "續"
+        }
+
+        for wrong, correct in character_corrections.items():
+            product_name = product_name.replace(
+                wrong,
+                correct
+            )
 
 
     # =========================
