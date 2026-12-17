@@ -1085,16 +1085,20 @@ def scan():
             "：:，,。；; "
         )
 
-        # =========================
-        # 商品名稱常見字形校正
-        # =========================
+    # =========================
+    # 商品名稱常見字形校正
+    # =========================
 
-        character_corrections = {
-            "纸": "紙",
-            "卫": "衛",
-            "生": "生",
-            "緒": "續"
-        }
+    character_corrections = {
+        "纸": "紙",
+        "卫": "衛",
+    }
+
+    for wrong_char, correct_char in character_corrections.items():
+        product_name = product_name.replace(
+            wrong_char,
+            correct_char
+        )
 
         for wrong, correct in character_corrections.items():
             product_name = product_name.replace(
@@ -1108,12 +1112,11 @@ def scan():
     # =========================
 
     product_corrections = {
-        "YOI酸性水": "YOI鹼性水"
+        "YOI酸性水": "YOI鹼性水",
     }
 
     if product_name in product_corrections:
         product_name = product_corrections[product_name]
-
 
     print("===== 商品名稱解析結果 =====")
     print("商品名稱：", product_name)
