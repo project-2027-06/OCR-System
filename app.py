@@ -833,89 +833,88 @@ def scan():
     expiry_date = ""
 
     
-    
     # =========================
-    # 1. 解析保存期限
+    # 1. 解析保存期限（安全判斷版）
     # =========================
 
+    # 預設不擅自推算保存期限
+    expiry_date = ""
+    expiry_status = "待確認"
+
+    # 將 OCR 辨識結果合併
+    all_ocr_text = "\n".join(texts)
+
+    # 明確表示到期日的文字
+    expiry_labels = [
+        "保存期限",
+        "有效期限",
+        "有效日期",
+        "到期日",
+        "截止日期"
+    ]
+
+    # 尋找明確標示的保存期限日期
     date_pattern = (
         r"(20\d{2})\s*[./-]\s*"
         r"(\d{1,2})\s*[./-]\s*(\d{1,2})"
     )
 
-    all_ocr_text = "\n".join(texts)
+    expiry_pattern = (
+        r"(?:保存期限|有效期限|有效日期|到期日|截止日期)"
+        r"\s*[:：]?\s*"
+        r"(?:至)?\s*"
+        + date_pattern
+    )
 
-    expiry_labels = [
-        "保存期限",
-        "有效期限",
-        "有效日期",
-        "到期日"
-    ]
+    match = re.search(
+        expiry_pattern,
+        all_ocr_text
+    )
 
-    # 先尋找標籤與完整日期在同一段的情況
-    for i, text in enumerate(texts):
-        if any(label in text for label in expiry_labels):
-            nearby_text = " ".join(texts[i:i + 4])
+    if match:
+        year, month, day = map(int, match.groups())
 
-            match = re.search(date_pattern, nearby_text)
+        try:
+            expiry_date = datetime(
+                year, month, day
+            ).strftime("%Y-%m-%d")
 
-            if match:
-                year, month, day = map(int, match.groups())
+            expiry_status = "已辨識日期"
 
-                try:
-                    expiry_date = datetime(
-                        year, month, day
-                    ).strftime("%Y-%m-%d")
-                except ValueError:
-                    expiry_date = ""
+        except ValueError:
+            expiry_date = ""
+            expiry_status = "待確認"
 
-            # 處理「保存期限2030」＋「01」＋「09」
-            if not expiry_date:
-                year_match = re.search(
-                    r"(20\d{2})\s*$",
-                    text
-                )
+    else:
 
-                if year_match and i + 2 < len(texts):
-                    month_text = texts[i + 1].strip()
-                    day_text = texts[i + 2].strip()
-
-                    if (
-                        re.fullmatch(r"\d{1,2}", month_text)
-                        and re.fullmatch(r"\d{1,2}", day_text)
-                    ):
-                        year = int(year_match.group(1))
-                        month = int(month_text)
-                        day = int(day_text)
-
-                        try:
-                            expiry_date = datetime(
-                                year, month, day
-                            ).strftime("%Y-%m-%d")
-                        except ValueError:
-                            expiry_date = ""
-
-            if expiry_date:
-                break
-
-    # 最後再嘗試從合併文字中尋找完整日期
-    if not expiry_date:
-        match = re.search(
-            r"(?:保存期限|有效期限|有效日期|到期日)"
-            r"\s*[:：]?\s*" + date_pattern,
+        # 有效期間只有年數，不能直接推算到期日
+        has_expiry_period = re.search(
+            r"(有效期間|保存期限|有效期限)"
+            r"\s*[:：]?\s*\d+\s*年",
             all_ocr_text
         )
 
-        if match:
-            year, month, day = map(int, match.groups())
+        # 明確標示未知
+        has_unknown = re.search(
+            r"(保存期限|有效期限|有效日期|到期日)"
+            r"\s*[:：]?\s*未知",
+            all_ocr_text
+        )
 
-            try:
-                expiry_date = datetime(
-                    year, month, day
-                ).strftime("%Y-%m-%d")
-            except ValueError:
-                expiry_date = ""
+        if has_unknown:
+            expiry_status = "未知"
 
+        elif has_expiry_period:
+            expiry_status = "待確認"
+
+        else:
+            expiry_status = "待確認"
+
+    print("===== 保存期限解析結果 =====")
+    print("保存期限日期：", expiry_date)
+    print("保存期限狀態：", expiry_status)
+
+    
     
     # =========================
     # 2. 解析數量與單位（改善版）
@@ -1110,6 +1109,7 @@ def scan():
         "quantity": quantity,
         "unit": unit,
         "expiry_date": expiry_date,
+        "expiry_status": expiry_status,
         "ocr_text": ocr_text,
         "ocr_confidence": ocr_confidence,
         "scan_time": scan_time,
