@@ -1029,21 +1029,21 @@ def scan():
     print("數量：", quantity)
     print("單位：", unit)
 
-
-
     # =========================
-    # 3. 找商品名稱（商品包裝版）
+    # 3. 找商品名稱（多候選辨識版）
     # =========================
 
     product_name = ""
 
-    # 優先從商品包裝明確標示的「品名」擷取
     product_name_labels = [
-        "品名",
         "商品名稱",
-        "產品名稱"
+        "產品名稱",
+        "品名"
     ]
 
+    product_candidates = []
+
+    # 從所有 OCR 文字中尋找商品名稱
     for text in texts:
 
         text = text.strip()
@@ -1061,28 +1061,30 @@ def scan():
             match = re.search(pattern, text)
 
             if match:
-                product_name = match.group(1).strip()
+
+                candidate = match.group(1).strip()
+
+                candidate = re.sub(
+                    r"\s+",
+                    " ",
+                    candidate
+                )
+
+                candidate = candidate.strip(
+                    "：:，,。；; "
+                )
+
+                if candidate:
+                    product_candidates.append(candidate)
+
                 break
 
-        if product_name:
-            break
+    # 優先採用包含較完整商品名稱的候選文字
+    if product_candidates:
 
-
-    # =========================
-    # 商品名稱基本清理
-    # =========================
-
-
-    if product_name:
-
-        product_name = re.sub(
-            r"\s+",
-            " ",
-            product_name
-        ).strip()
-
-        product_name = product_name.strip(
-            "：:，,。；; "
+        product_name = max(
+            product_candidates,
+            key=len
         )
 
     # =========================
@@ -1095,17 +1097,11 @@ def scan():
     }
 
     for wrong_char, correct_char in character_corrections.items():
+
         product_name = product_name.replace(
             wrong_char,
             correct_char
         )
-
-        for wrong, correct in character_corrections.items():
-            product_name = product_name.replace(
-                wrong,
-                correct
-            )
-
 
     # =========================
     # 商品名稱校正
@@ -1116,11 +1112,12 @@ def scan():
     }
 
     if product_name in product_corrections:
+
         product_name = product_corrections[product_name]
 
     print("===== 商品名稱解析結果 =====")
+    print("商品名稱候選：", product_candidates)
     print("商品名稱：", product_name)
-
 
     # =========================
     # 儲存到 SQLite
