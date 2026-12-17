@@ -675,7 +675,7 @@ def scan():
     )
 
     # 自動調整圖片大小，避免高解析度圖片占用過多記憶體
-    max_side = 2000
+    max_side = 960
 
     scale = min(
         1.0,
