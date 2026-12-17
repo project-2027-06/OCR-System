@@ -5,7 +5,7 @@ import os
 import re
 from datetime import datetime
 from pathlib import Path
-from PIL import Image, ImageEnhance, ImageFilter
+from PIL import Image, ImageEnhance, ImageOps
 import sqlite3
 import secrets
 
@@ -664,7 +664,10 @@ def scan():
     # 影像前處理
     # =========================
 
-    image = Image.open(filepath).convert("RGB")
+    # 讀取圖片，並依照 EXIF 資訊自動修正方向
+    image = Image.open(filepath)
+    image = ImageOps.exif_transpose(image)
+    image = image.convert("RGB")
 
     original_width, original_height = image.size
 
