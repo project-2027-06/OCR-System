@@ -8,6 +8,7 @@ from pathlib import Path
 from PIL import Image, ImageEnhance, ImageFilter
 import sqlite3
 import secrets
+import gc
 
 # =========================
 # APP 與雲端儲存路徑設定
@@ -650,79 +651,33 @@ def scan():
 
     print(f"圖片已儲存：{filepath}")
 
-
-    # =========================
-    # OCR
-    # =========================
     print("開始影像前處理...")
 
-    
+    img = Image.open(filepath)
+    original_width, original_height = img.size
+    print(f"原始圖片大小：{original_width} x {original_height}")
 
-    # =========================
-    # 影像前處理
-    # =========================
-
-    image = Image.open(filepath)
-
-    original_width, original_height = image.size
-
-    print(
-        f"原始圖片大小："
-        f"{original_width} x {original_height}"
-    )
-
-    # 對比度提升
-    # 超過 1280 才縮小，避免手機大圖吃爆記憶體
-    max_side = 1280
+    max_side = 1024
     scale = min(1.0, max_side / max(original_width, original_height))
-    
-    new_width = max(1, int(original_width * scale))
-    new_height = max(1, int(original_height * scale))
-    
-    image = image.resize(
-        (new_width, new_height), 
-        Image.Resampling.LANCZOS
-    )
+    if scale < 1.0:
+        new_width = max(1, int(original_width * scale))
+        new_height = max(1, int(original_height * scale))
+        img = img.resize((new_width, new_height), Image.Resampling.LANCZOS)
 
-    print(
-        f"前處理後圖片大小："
-        f"{new_width} x {new_height}"
-    )
+    img = img.convert("RGB")
+    img = ImageEnhance.Contrast(img).enhance(1.3)
+    img = img.filter(ImageFilter.SHARPEN)
 
-    contrast_enhancer = ImageEnhance.Contrast(image)
-    image = contrast_enhancer.enhance(1.5)
+    processed_filename = f"processed_{filename}"
+    processed_filepath = os.path.join(UPLOAD_FOLDER, processed_filename)
+    img.save(processed_filepath, format="JPEG", quality=85, optimize=True)
+    img.close()
+    del img
+    gc.collect()
 
-    # 銳化圖片，提升小字與數字的辨識效果
-    image = image.filter(
-        ImageFilter.SHARPEN
-    )
-
-    # 儲存 OCR 使用的圖片
-    processed_filename = (
-        f"processed_{filename}"
-    )
-
-    processed_filepath = os.path.join(
-        UPLOAD_FOLDER,
-        processed_filename
-    )
-
-    image.save(processed_filepath)
-
-    print(
-        f"前處理圖片已儲存："
-        f"{processed_filepath}"
-    )
-
-    # =========================
-    # 使用前處理後圖片進行 OCR
-    # =========================
-
+    print(f"前處理後圖片已儲存：{processed_filepath}")
     print("開始 OCR 辨識...")
-
-    result = ocr.predict(
-        processed_filepath
-    )
+    result = ocr.predict(processed_filepath)
 
 
     # =========================
