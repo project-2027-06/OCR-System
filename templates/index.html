@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>智慧物品管理系統</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family:
+                Arial,
+                "Microsoft JhengHei",
+                sans-serif;
+
+            background: #f4f6f8;
+            color: #222;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: auto;
+            padding: 25px 18px 40px;
+        }
+
+        /* 標題 */
+
+        .header {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+
+        .header-icon {
+            font-size: 52px;
+            margin-bottom: 5px;
+        }
+
+        .header h1 {
+            margin: 5px 0;
+            font-size: 28px;
+        }
+
+        .header p {
+            margin: 8px 0;
+            color: #666;
+            font-size: 15px;
+        }
+
+        /* 主要掃描區 */
+
+        .scan-card {
+            background: white;
+            border-radius: 20px;
+            padding: 25px 20px;
+
+            box-shadow:
+                0 4px 15px rgba(0, 0, 0, 0.08);
+
+            margin-bottom: 20px;
+        }
+
+        .scan-title {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 18px;
+        }
+
+        /* 按鈕 */
+
+        .button {
+            display: block;
+            width: 100%;
+
+            padding: 17px;
+            margin-bottom: 14px;
+
+            border: none;
+            border-radius: 14px;
+
+            font-size: 18px;
+            font-weight: bold;
+
+            text-decoration: none;
+            text-align: center;
+
+            cursor: pointer;
+        }
+
+        .camera-button {
+            background: #2563eb;
+            color: white;
+        }
+
+        .camera-button:hover {
+            background: #1d4ed8;
+        }
+
+        .file-button {
+            background: #eef2f7;
+            color: #333;
+        }
+
+        .file-button:hover {
+            background: #e2e8f0;
+        }
+
+        /* 隱藏原本的檔案選擇器 */
+
+        #imageInput {
+            display: none;
+        }
+
+        /* 說明 */
+
+        .hint {
+            text-align: center;
+            color: #777;
+            font-size: 14px;
+            line-height: 1.6;
+
+            margin-top: 18px;
+        }
+
+        /* 預覽區 */
+
+        .preview-area {
+            display: none;
+
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .preview-area img {
+            width: 100%;
+            max-height: 350px;
+
+            object-fit: contain;
+
+            border-radius: 12px;
+            border: 1px solid #ddd;
+        }
+
+        .preview-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        /* 重新選擇 */
+
+        .cancel-button {
+            background: #f1f1f1;
+            color: #555;
+        }
+
+        /* 功能區 */
+
+        .function-grid {
+            display: grid;
+
+            grid-template-columns:
+                1fr 1fr;
+
+            gap: 12px;
+        }
+
+        .function-card {
+            background: white;
+
+            border-radius: 16px;
+
+            padding: 22px 10px;
+
+            text-align: center;
+
+            box-shadow:
+                0 3px 10px rgba(0, 0, 0, 0.06);
+
+            color: #333;
+
+            text-decoration: none;
+        }
+
+        .function-icon {
+            font-size: 30px;
+            margin-bottom: 8px;
+        }
+
+        .function-name {
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        /* 手機版 */
+
+        @media (max-width: 480px) {
+
+            .container {
+                padding-top: 20px;
+            }
+
+            .header h1 {
+                font-size: 25px;
+            }
+
+            .scan-card {
+                padding: 22px 16px;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+<div class="container">
+
+
+    <!-- 系統標題 -->
+
+    <div class="header">
+
+        <div class="header-icon">
+            📦
+        </div>
+
+        <h1>
+            智慧物品管理系統
+        </h1>
+
+        <p>
+            AI 影像辨識與物資管理平台
+        </p>
+
+    </div>
+
+
+    <!-- 掃描區 -->
+
+    <div class="scan-card">
+
+        <div class="scan-title">
+            📷 掃描物品
+        </div>
+
+
+        <!-- 相機 -->
+
+        <form
+            id="scanForm"
+            action="/scan"
+            method="POST"
+            enctype="multipart/form-data"
+        >
+
+            <label
+                for="cameraInput"
+                class="button camera-button"
+            >
+                📷 開啟相機拍攝
+            </label>
+
+            <input
+                id="cameraInput"
+                type="file"
+                name="image"
+                accept="image/*"
+                capture="environment"
+            >
+
+
+            <!-- 選擇照片 -->
+
+            <label
+                for="imageInput"
+                class="button file-button"
+            >
+                🖼️ 從裝置選擇照片
+            </label>
+
+            <input
+                id="imageInput"
+                type="file"
+                name="image"
+                accept="image/*"
+            >
+
+
+            <!-- 預覽 -->
+
+            <div
+                id="previewArea"
+                class="preview-area"
+            >
+
+                <div class="preview-title">
+                    📋 確認照片
+                </div>
+
+                <img
+                    id="previewImage"
+                    src=""
+                    alt="照片預覽"
+                >
+
+                <br><br>
+
+                <button
+                    type="submit"
+                    class="button camera-button"
+                >
+                    🔍 開始辨識
+                </button>
+
+                <button
+                    type="button"
+                    class="button cancel-button"
+                    onclick="resetPhoto()"
+                >
+                    ↩ 重新選擇照片
+                </button>
+
+            </div>
+
+        </form>
+
+
+        <div class="hint">
+
+            拍攝物品上的文字後，
+            <br>
+            系統會自動進行 OCR 辨識與資料整理。
+
+        </div>
+
+    </div>
+
+
+    <!-- 其他功能 -->
+
+    <div class="function-grid">
+        <a
+            href="/records"
+            class="function-card"
+        >
+
+            <div class="function-icon">
+                📋
+            </div>
+
+            <div class="function-name">
+            物品紀錄
+            </div>
+
+        </a>
+
+
+        <a
+            href="#"
+            class="function-card"
+        >
+
+            <div class="function-icon">
+                📊
+            </div>
+
+            <div class="function-name">
+                資料統計
+            </div>
+
+        </a>
+
+
+        <a
+            href="/search"
+            class="function-card"
+        >
+
+            <div class="function-icon">
+                🔍
+            </div>
+
+            <div class="function-name">
+                搜尋物品
+            </div>
+
+        </a>
+
+
+        <a
+            href="#"
+            class="function-card"
+        >
+
+            <div class="function-icon">
+                ⚙️
+            </div>
+
+            <div class="function-name">
+                系統設定
+            </div>
+
+        </a>
+
+    </div>
+
+
+</div>
+
+
+<script>
+
+    const cameraInput =
+        document.getElementById("cameraInput");
+
+    const imageInput =
+        document.getElementById("imageInput");
+
+    const previewArea =
+        document.getElementById("previewArea");
+
+    const previewImage =
+        document.getElementById("previewImage");
+
+
+    function showPreview(file, sourceInput) {
+
+        if (!file) {
+            return;
+        }
+
+        if (sourceInput === cameraInput) {
+            imageInput.value = "";
+        } else if (sourceInput === imageInput) {
+            cameraInput.value = "";
+        }
+
+        const imageURL = URL.createObjectURL(file);
+        previewImage.src = imageURL;
+        previewArea.style.display = "block";
+    }
+
+    cameraInput.addEventListener("change", function () {
+        showPreview(cameraInput.files[0], cameraInput);
+    });
+
+    imageInput.addEventListener("change", function () {
+        showPreview(imageInput.files[0], imageInput);
+    });
+
+
+    function resetPhoto() {
+
+        cameraInput.value = "";
+        imageInput.value = "";
+
+        previewImage.src = "";
+
+        previewArea.style.display =
+            "none";
+
+    }
+
+    const scanForm = document.getElementById("scanForm");
+    scanForm.addEventListener("submit", function (event) {
+        const hasCamera = cameraInput.files && cameraInput.files.length > 0;
+        const hasFile = imageInput.files && imageInput.files.length > 0;
+        if (!hasCamera && !hasFile) {
+            event.preventDefault();
+            alert("請先拍照或從裝置選擇一張圖片。");
+        }
+    });
+
+</script>
+
+
+</body>
+
+</html>
