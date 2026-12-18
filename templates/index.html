@@ -473,12 +473,19 @@
     }
 
     const scanForm = document.getElementById("scanForm");
+    const submitBtn = scanForm.querySelector('button[type="submit"]');
+
     scanForm.addEventListener("submit", function (event) {
         const hasCamera = cameraInput.files && cameraInput.files.length > 0;
         const hasFile = imageInput.files && imageInput.files.length > 0;
         if (!hasCamera && !hasFile) {
             event.preventDefault();
             alert("請先拍照或從裝置選擇一張圖片。");
+            return;
+        }
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = "⏳ 辨識中，請稍候...";
         }
     });
 
