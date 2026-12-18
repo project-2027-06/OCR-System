@@ -631,8 +631,6 @@ def scan():
     if not image.filename:
         return "沒有選擇圖片"
 
-    image.save(processed_filepath)
-
     print(
         f"前處理圖片已儲存："
         f"{processed_filepath}"
@@ -713,6 +711,8 @@ def scan():
         UPLOAD_FOLDER,
         processed_filename
     )
+
+    image.save(processed_filepath)
 
     print(
         f"前處理圖片已儲存："
