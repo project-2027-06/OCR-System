@@ -631,11 +631,6 @@ def scan():
     if not image.filename:
         return "沒有選擇圖片"
 
-    print(
-        f"前處理圖片已儲存："
-        f"{processed_filepath}"
-    )
-
     # =========================
     # 建立唯一檔名
     # =========================
