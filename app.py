@@ -94,12 +94,19 @@ initialize_excel()
 # =========================
 # 初始化 PaddleOCR
 # =========================
-print("正在載入 PaddleOCR...")
-ocr = PaddleOCR(
-    lang="ch",
-    enable_mkldnn=False
-)
-print("PaddleOCR 載入完成！")
+OCR_MODE = os.environ.get("OCR_MODE", "off").strip().lower()
+ENABLE_LOCAL_OCR = os.environ.get("ENABLE_LOCAL_OCR", "0").strip() == "1"
+
+ocr = None
+if OCR_MODE == "paddle" and ENABLE_LOCAL_OCR:
+    print("正在載入 PaddleOCR...")
+    ocr = PaddleOCR(
+        use_angle_cls=True,
+        lang="ch",
+    )
+    print("PaddleOCR 載入完成！")
+else:
+    print(f"跳過本地 PaddleOCR 載入（OCR_MODE={OCR_MODE}）")
 
 
 def get_expiry_status(expiry_date):
