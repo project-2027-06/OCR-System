@@ -434,46 +434,30 @@
         document.getElementById("previewImage");
 
 
-    function showPreview(file) {
+    function showPreview(file, sourceInput) {
 
         if (!file) {
             return;
         }
 
-        const imageURL =
-            URL.createObjectURL(file);
+        if (sourceInput === cameraInput) {
+            imageInput.value = "";
+        } else if (sourceInput === imageInput) {
+            cameraInput.value = "";
+        }
 
-        previewImage.src =
-            imageURL;
-
-        previewArea.style.display =
-            "block";
-
+        const imageURL = URL.createObjectURL(file);
+        previewImage.src = imageURL;
+        previewArea.style.display = "block";
     }
 
+    cameraInput.addEventListener("change", function () {
+        showPreview(cameraInput.files[0], cameraInput);
+    });
 
-    cameraInput.addEventListener(
-        "change",
-        function () {
-
-            showPreview(
-                cameraInput.files[0]
-            );
-
-        }
-    );
-
-
-    imageInput.addEventListener(
-        "change",
-        function () {
-
-            showPreview(
-                imageInput.files[0]
-            );
-
-        }
-    );
+    imageInput.addEventListener("change", function () {
+        showPreview(imageInput.files[0], imageInput);
+    });
 
 
     function resetPhoto() {
@@ -487,6 +471,16 @@
             "none";
 
     }
+
+    const scanForm = document.getElementById("scanForm");
+    scanForm.addEventListener("submit", function (event) {
+        const hasCamera = cameraInput.files && cameraInput.files.length > 0;
+        const hasFile = imageInput.files && imageInput.files.length > 0;
+        if (!hasCamera && !hasFile) {
+            event.preventDefault();
+            alert("請先拍照或從裝置選擇一張圖片。");
+        }
+    });
 
 </script>
 
