@@ -1,14 +1,13 @@
-from flask import Flask, render_template, request, redirect, url_for, send_from_directory, flash
+max_sidefrom flask import Flask, render_template, request, redirect, url_for, send_from_directory, flash
 from paddleocr import PaddleOCR
 from openpyxl import load_workbook, Workbook
 import os
 import re
 from datetime import datetime
 from pathlib import Path
-from PIL import Image, ImageEnhance, ImageOps
+from PIL import Image, ImageEnhance, ImageFilter
 import sqlite3
 import secrets
-import time
 
 # =========================
 # APP 與雲端儲存路徑設定
@@ -91,23 +90,15 @@ def initialize_excel():
 initialize_database()
 initialize_excel()
 
-
 # =========================
-# 初始化 PaddleOCR（使用 Tiny 輕量模型）
+# 初始化 PaddleOCR
 # =========================
-print("正在載入 PaddleOCR Tiny 模型...")
-
+print("正在載入 PaddleOCR...")
 ocr = PaddleOCR(
-    text_detection_model_name="PP-OCRv6_tiny_det",
-    text_recognition_model_name="PP-OCRv6_tiny_rec",
-    enable_mkldnn=False,
-    use_doc_orientation_classify=False,
-    use_doc_unwarping=False,
-    use_textline_orientation=False
+    lang="ch",
+    enable_mkldnn=False
 )
-
-print("PaddleOCR Tiny 模型載入完成！")
-
+print("PaddleOCR 載入完成！")
 
 
 def get_expiry_status(expiry_date):
@@ -150,6 +141,7 @@ def get_expiry_status(expiry_date):
         "status": status,
         "days_left": days_left
     }
+
 
 def get_expiry_summary():
     """統計資料庫中所有物品的保存期限狀態。"""
@@ -661,14 +653,12 @@ def scan():
     print("開始影像前處理...")
 
     
+
     # =========================
     # 影像前處理
     # =========================
 
-    # 讀取圖片，並依照 EXIF 資訊自動修正方向
     image = Image.open(filepath)
-    image = ImageOps.exif_transpose(image)
-    image = image.convert("RGB")
 
     original_width, original_height = image.size
 
@@ -677,25 +667,16 @@ def scan():
         f"{original_width} x {original_height}"
     )
 
-    # =========================
-    # 1. 自動調整圖片大小
-    # =========================
-
-    # 將最大邊長提高至 1280
-    # 保留更多商品標籤上的小字細節
-
-    max_side = 960
-
-    scale = min(
-        1.0,
-        max_side / max(original_width, original_height)
-    )
-
-    new_width = int(original_width * scale)
-    new_height = int(original_height * scale)
-
+    # 對比度提升
+    # 超過 1280 才縮小，避免手機大圖吃爆記憶體
+    max_side = 1280
+    scale = min(1.0, max_side / max(original_width, original_height))
+    
+    new_width = max(1, int(original_width * scale))
+    new_height = max(1, int(original_height * scale))
+    
     image = image.resize(
-        (new_width, new_height),
+        (new_width, new_height), 
         Image.Resampling.LANCZOS
     )
 
@@ -704,34 +685,15 @@ def scan():
         f"{new_width} x {new_height}"
     )
 
-    # =========================
-    # 2. 適度提升對比度
-    # =========================
-
     contrast_enhancer = ImageEnhance.Contrast(image)
+    image = contrast_enhancer.enhance(1.5)
 
-    image = contrast_enhancer.enhance(1.2)
+    # 銳化圖片，提升小字與數字的辨識效果
+    image = image.filter(
+        ImageFilter.SHARPEN
+    )
 
-    # =========================
-    # 3. 適度提升清晰度
-    # =========================
-
-    #sharpness_enhancer = ImageEnhance.Sharpness(image)
-
-    #image = sharpness_enhancer.enhance(1.5)
-
-    # =========================
-    # 4. 輕微提升亮度
-    # =========================
-
-    brightness_enhancer = ImageEnhance.Brightness(image)
-
-    image = brightness_enhancer.enhance(1.05)
-
-    # =========================
-    # 5. 儲存前處理圖片
-    # =========================
-
+    # 儲存 OCR 使用的圖片
     processed_filename = (
         f"processed_{filename}"
     )
@@ -739,11 +701,6 @@ def scan():
     processed_filepath = os.path.join(
         UPLOAD_FOLDER,
         processed_filename
-    )
-
-    image.save(
-        processed_filepath,
-        quality=95
     )
 
     print(
@@ -757,77 +714,40 @@ def scan():
 
     print("開始 OCR 辨識...")
 
-    ocr_start_time = time.perf_counter()
-
-    result = ocr.predict(processed_filepath)
-
-    ocr_elapsed_time = time.perf_counter() - ocr_start_time
-
-    print(
-        f"OCR 模型辨識耗時：{ocr_elapsed_time:.2f} 秒"
+    result = ocr.predict(
+        processed_filepath
     )
 
 
     # =========================
-    # 取得 PaddleOCR 辨識結果
+    # 取得 OCR 文字
     # =========================
-
     texts = []
     scores = []
 
-    print("===== PaddleOCR 輸出檢查 =====")
-    print("結果資料型態：", type(result))
+    for res in result:
 
-    for i, res in enumerate(result):
+        if isinstance(res, dict):
 
-        print(f"第 {i + 1} 筆辨識結果")
-        print("資料型態：", type(res))
+            rec_texts = res.get(
+                "rec_texts",
+                []
+            )
 
-        # PaddleOCR 3.x 的結果支援轉換成字典
-        if hasattr(res, "json"):
+            rec_scores = res.get(
+                "rec_scores",
+                []
+            )
 
-            res_data = res.json
+            texts.extend(rec_texts)
+            scores.extend(rec_scores)
 
-            if callable(res_data):
-                res_data = res_data()
-
-            if isinstance(res_data, dict):
-                res_data = res_data.get(
-                    "res",
-                    res_data
-                )
-
-        elif isinstance(res, dict):
-            res_data = res
-
-        else:
-            print("無法辨識的輸出格式，跳過此筆結果")
-            continue
-
-        if not isinstance(res_data, dict):
-            continue
-
-        rec_texts = res_data.get(
-            "rec_texts",
-            []
-        )
-
-        rec_scores = res_data.get(
-            "rec_scores",
-            []
-        )
-
-        texts.extend(rec_texts)
-        scores.extend(rec_scores)
-
-    print("===== 輸出檢查結束 =====")
 
     print("OCR 辨識結果：")
     print("文字：", texts)
     print("信心度：", scores)
 
     print("OCR 辨識完成！")
-
 
 
     # =========================
@@ -844,280 +764,336 @@ def scan():
     expiry_date = ""
 
     
+    
     # =========================
-    # 1. 解析保存期限（安全判斷版）
+    # 1. 解析保存期限
     # =========================
 
-    # 預設不擅自推算保存期限
-    expiry_date = ""
-    expiry_status = "待確認"
-
-    # 將 OCR 辨識結果合併
-    all_ocr_text = "\n".join(texts)
-
-    # 明確表示到期日的文字
-    expiry_labels = [
-        "保存期限",
-        "有效期限",
-        "有效日期",
-        "到期日",
-        "截止日期"
-    ]
-
-    # 尋找明確標示的保存期限日期
     date_pattern = (
         r"(20\d{2})\s*[./-]\s*"
         r"(\d{1,2})\s*[./-]\s*(\d{1,2})"
     )
 
-    expiry_pattern = (
-        r"(?:保存期限|有效期限|有效日期|到期日|截止日期)"
-        r"\s*[:：]?\s*"
-        r"(?:至)?\s*"
-        + date_pattern
-    )
+    all_ocr_text = "\n".join(texts)
 
-    match = re.search(
-        expiry_pattern,
-        all_ocr_text
-    )
+    expiry_labels = [
+        "保存期限",
+        "有效期限",
+        "有效日期",
+        "到期日"
+    ]
 
-    if match:
-        year, month, day = map(int, match.groups())
+    # 先尋找標籤與完整日期在同一段的情況
+    for i, text in enumerate(texts):
+        if any(label in text for label in expiry_labels):
+            nearby_text = " ".join(texts[i:i + 4])
 
-        try:
-            expiry_date = datetime(
-                year, month, day
-            ).strftime("%Y-%m-%d")
+            match = re.search(date_pattern, nearby_text)
 
-            expiry_status = "已辨識日期"
+            if match:
+                year, month, day = map(int, match.groups())
 
-        except ValueError:
-            expiry_date = ""
-            expiry_status = "待確認"
+                try:
+                    expiry_date = datetime(
+                        year, month, day
+                    ).strftime("%Y-%m-%d")
+                except ValueError:
+                    expiry_date = ""
 
-    else:
+            # 處理「保存期限2030」＋「01」＋「09」
+            if not expiry_date:
+                year_match = re.search(
+                    r"(20\d{2})\s*$",
+                    text
+                )
 
-        # 有效期間只有年數，不能直接推算到期日
-        has_expiry_period = re.search(
-            r"(有效期間|保存期限|有效期限)"
-            r"\s*[:：]?\s*\d+\s*年",
+                if year_match and i + 2 < len(texts):
+                    month_text = texts[i + 1].strip()
+                    day_text = texts[i + 2].strip()
+
+                    if (
+                        re.fullmatch(r"\d{1,2}", month_text)
+                        and re.fullmatch(r"\d{1,2}", day_text)
+                    ):
+                        year = int(year_match.group(1))
+                        month = int(month_text)
+                        day = int(day_text)
+
+                        try:
+                            expiry_date = datetime(
+                                year, month, day
+                            ).strftime("%Y-%m-%d")
+                        except ValueError:
+                            expiry_date = ""
+
+            if expiry_date:
+                break
+
+    # 最後再嘗試從合併文字中尋找完整日期
+    if not expiry_date:
+        match = re.search(
+            r"(?:保存期限|有效期限|有效日期|到期日)"
+            r"\s*[:：]?\s*" + date_pattern,
             all_ocr_text
         )
 
-        # 明確標示未知
-        has_unknown = re.search(
-            r"(保存期限|有效期限|有效日期|到期日)"
-            r"\s*[:：]?\s*未知",
-            all_ocr_text
-        )
+        if match:
+            year, month, day = map(int, match.groups())
 
-        if has_unknown:
-            expiry_status = "未知"
+            try:
+                expiry_date = datetime(
+                    year, month, day
+                ).strftime("%Y-%m-%d")
+            except ValueError:
+                expiry_date = ""
 
-        elif has_expiry_period:
-            expiry_status = "待確認"
-
-        else:
-            expiry_status = "待確認"
-
-    print("===== 保存期限解析結果 =====")
-    print("保存期限日期：", expiry_date)
-    print("保存期限狀態：", expiry_status)
-
-    
-    
     # =========================
-    # 2. 解析數量與單位（改善版）
+    # 2. 解析數量
     # =========================
-
-    quantity = ""
-    unit = ""
 
     quantity_indexes = set()
 
-    # 支援常見商品數量單位
-    supported_units = [
-        "公斤", "公克", "毫升", "公升",
-        "kg", "ml", "mg", "g", "L",
-        "瓶", "包", "枚", "罐", "個",
-        "件", "盒", "袋", "箱", "支",
-        "片", "張", "卷", "組", "套",
-        "桶", "杯", "粒", "顆", "雙",
-        "台", "本", "條", "份"
-    ]
+    quantity_labels = ["數量", "数量"]
 
-    unit_pattern = "|".join(
-        re.escape(u)
-        for u in sorted(supported_units, key=len, reverse=True)
-    )
-
-    # 將所有 OCR 文字合併，支援跨行尋找
-    all_ocr_text = "\n".join(texts)
-
-    # -----------------------------
-    # 先找「數量6瓶」
-    # 也支援「數量12包」
-    # -----------------------------
-
-    quantity_pattern = (
-        r"(?:數量|数量)\s*[:：]?\s*"
-        r"(\d+(?:\.\d+)?)"
-        r"\s*(" + unit_pattern + r")?"
-    )
-
-    quantity_match = re.search(
-        quantity_pattern,
-        all_ocr_text,
-        re.IGNORECASE
-    )
-
-    if quantity_match:
-
-        quantity = quantity_match.group(1)
-
-        if quantity_match.group(2):
-            unit = quantity_match.group(2)
-
-    # -----------------------------
-    # 如果單位與數字分開辨識
-    # 例如：
-    # 數量
-    # 12
-    # 包
-    # -----------------------------
-
-    if quantity and not unit:
-
-        quantity_position = quantity_match.end()
-
-        remaining_text = all_ocr_text[quantity_position:]
-
-        unit_match = re.search(
-            r"^\s*(" + unit_pattern + r")",
-            remaining_text,
-            re.IGNORECASE
-        )
-
-        if unit_match:
-            unit = unit_match.group(1)
-
-    # -----------------------------
-    # 標記數量及容量相關 OCR 區段
-    # 避免被誤認為商品名稱
-    # -----------------------------
+    # ---------------------------------
+    # 先處理「數量12包」、「数量6瓶」
+    # ---------------------------------
 
     for i, text in enumerate(texts):
 
-        if re.search(
-            r"數量|数量|容量",
+        match = re.search(
+            r"(?:數量|数量)\s*(\d+(?:\.\d+)?)\s*([^\d\s]+)?",
             text
-        ):
+        )
+
+        if match:
+
+            quantity = match.group(1)
+
+            if match.group(2):
+                unit = match.group(2)
+
             quantity_indexes.add(i)
 
-        # 排除獨立的數量與容量資訊
-        if re.fullmatch(
-            r"\s*\d+(?:\.\d+)?\s*(" +
-            unit_pattern +
-            r")?\s*",
-            text,
-            re.IGNORECASE
+    # ---------------------------------
+    # 找到「數量 / 数量」標籤
+    # 再往前後尋找數字與單位
+    # ---------------------------------
+
+    for i, text in enumerate(texts):
+
+        if text not in quantity_labels:
+            continue
+
+        quantity_indexes.add(i)
+
+        nearby_indexes = []
+
+        # 往前找最多 3 個 OCR 結果
+        for j in range(
+            max(0, i - 3),
+            i
         ):
-            quantity_indexes.add(i)
+            nearby_indexes.append(j)
 
-    print("===== 數量解析結果 =====")
-    print("數量：", quantity)
-    print("單位：", unit)
+        # 往後找最多 3 個 OCR 結果
+        for j in range(
+            i + 1,
+            min(len(texts), i + 4)
+        ):
+            nearby_indexes.append(j)
+
+        # -----------------------------
+        # 先找數字
+        # -----------------------------
+
+        for j in nearby_indexes:
+
+            candidate = texts[j].strip()
+
+            # 日期不能當數量
+            if re.search(
+                r"\d{4}[/-]\d{1,2}[/-]\d{1,2}",
+                candidate
+            ):
+                continue
+
+            # 純數字，例如「6」
+            number_match = re.fullmatch(
+                r"(\d+(?:\.\d+)?)",
+                candidate
+            )
+
+            if number_match:
+
+                quantity = number_match.group(1)
+                quantity_indexes.add(j)
+                break
+
+            # 數字＋單位，例如「6瓶」
+            number_unit_match = re.fullmatch(
+                r"(\d+(?:\.\d+)?)\s*([^\d\s]+)",
+                candidate
+            )
+
+            if number_unit_match:
+
+                quantity = number_unit_match.group(1)
+                unit = number_unit_match.group(2)
+
+                quantity_indexes.add(j)
+                break
+
+        # -----------------------------
+        # 再找單位
+        # -----------------------------
+
+        if quantity and not unit:
+
+            for j in nearby_indexes:
+
+                candidate = texts[j].strip()
+
+                # 不能把數字當單位
+                if re.fullmatch(
+                    r"\d+(?:\.\d+)?",
+                    candidate
+                ):
+                    continue
+
+                # 不能把日期當單位
+                if re.fullmatch(
+                    r"\d{4}[/-]\d{1,2}[/-]\d{1,2}",
+                    candidate
+                ):
+                    continue
+
+                # 找純文字單位
+                if re.fullmatch(
+                    r"[^\d\s]+",
+                    candidate
+                ):
+
+                    # 排除其他標籤
+                    if candidate not in [
+                        "數量",
+                        "数量",
+                        "保存期限"
+                    ]:
+
+                        unit = candidate
+                        quantity_indexes.add(j)
+                        break
+
+    # ---------------------------------
+    # 最後再處理「6瓶 → 數量」
+    # ---------------------------------
+
+    if not quantity:
+
+        for i, text in enumerate(texts):
+
+            match = re.fullmatch(
+                r"\s*(\d+(?:\.\d+)?)\s*([^\d\s]+)\s*",
+                text
+            )
+
+            if not match:
+                continue
+
+            # 前後 2 個 OCR 區段尋找數量標籤
+            nearby = list(
+                range(
+                    max(0, i - 2),
+                    min(len(texts), i + 3)
+                )
+            )
+
+            for j in nearby:
+
+                if j == i:
+                    continue
+
+                if texts[j] in quantity_labels:
+
+                    quantity = match.group(1)
+                    unit = match.group(2)
+
+                    quantity_indexes.add(i)
+                    quantity_indexes.add(j)
+
+                    break
+
+            if quantity:
+                break
 
     # =========================
-    # 3. 找商品名稱（多候選辨識版）
+    # 3. 找商品名稱
     # =========================
-
-    product_name = ""
-
-    product_name_labels = [
-        "商品名稱",
-        "產品名稱",
-        "品名"
-    ]
 
     product_candidates = []
 
-    # 從所有 OCR 文字中尋找商品名稱
-    for text in texts:
+    for i, text in enumerate(texts):
 
-        text = text.strip()
-
-        if not text:
+        # 排除數量標籤
+        if text in quantity_labels:
             continue
 
-        for label in product_name_labels:
+        # 排除已經判定為數量或單位的 OCR 區段
+        if i in quantity_indexes:
+            continue
 
-            pattern = (
-                re.escape(label)
-                + r"\s*[:：]\s*(.+)"
-            )
+        # 排除保存期限
+        if "保存期限" in text:
+            continue
 
-            match = re.search(pattern, text)
+        # 排除日期
+        if re.fullmatch(
+            r"\d{4}[/-]\d{1,2}[/-]\d{1,2}",
+            text
+        ):
+            continue
 
-            if match:
+        # 排除純數字
+        if re.fullmatch(
+            r"[\d\s./:-]+",
+            text
+        ):
+            continue
 
-                candidate = match.group(1).strip()
+        if text not in product_candidates:
 
-                candidate = re.sub(
-                    r"\s+",
-                    " ",
-                    candidate
-                )
+            product_candidates.append(text)
 
-                candidate = candidate.strip(
-                    "：:，,。；; "
-                )
-
-                if candidate:
-                    product_candidates.append(candidate)
-
-                break
-
-    # 優先採用包含較完整商品名稱的候選文字
     if product_candidates:
 
-        product_name = max(
-            product_candidates,
-            key=len
+        product_name = "".join(
+            product_candidates
         )
 
-    # =========================
-    # 商品名稱常見字形校正
-    # =========================
+        # =========================
+        # 商品名稱校正
+        # =========================
 
-    character_corrections = {
-        "纸": "紙",
-        "卫": "衛",
-    }
+        product_corrections = {
+            "YOI酸性水": "YOI鹼性水"
+        }
 
-    for wrong_char, correct_char in character_corrections.items():
+        if product_name in product_corrections:
 
-        product_name = product_name.replace(
-            wrong_char,
-            correct_char
-        )
+            product_name = product_corrections[
+                product_name
+            ]
 
     # =========================
-    # 商品名稱校正
+    # 顯示自動解析結果
     # =========================
 
-    product_corrections = {
-        "YOI酸性水": "YOI鹼性水",
-    }
-
-    if product_name in product_corrections:
-
-        product_name = product_corrections[product_name]
-
-    print("===== 商品名稱解析結果 =====")
-    print("商品名稱候選：", product_candidates)
+    print("===== 自動解析結果 =====")
     print("商品名稱：", product_name)
+    print("數量：", quantity)
+    print("單位：", unit)
+    print("保存期限：", expiry_date)
 
     # =========================
     # 儲存到 SQLite
@@ -1128,7 +1104,6 @@ def scan():
     ocr_confidence = sum(scores) / len(scores) if scores else 0
 
     token = secrets.token_urlsafe(24)
-
     pending_scans[token] = {
         "filename": filename,
         "filepath": filepath,
@@ -1138,7 +1113,6 @@ def scan():
         "quantity": quantity,
         "unit": unit,
         "expiry_date": expiry_date,
-        "expiry_status": expiry_status,
         "ocr_text": ocr_text,
         "ocr_confidence": ocr_confidence,
         "scan_time": scan_time,
@@ -1155,7 +1129,6 @@ def scan():
         unit=unit,
         expiry_date=expiry_date,
     )
-
 
 
 # =========================
