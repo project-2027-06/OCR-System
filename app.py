@@ -618,14 +618,25 @@ def uploaded_file(filename):
 @app.route("/scan", methods=["POST"])
 def scan():
 
-    # 確認有沒有收到圖片
-    if "image" not in request.files:
+# 確認有沒有收到圖片（相容相機、相簿與舊欄位）
+    image = (
+        request.files.get("camera_image")
+        or request.files.get("file_image")
+        or request.files.get("image")
+    )
+
+    if not image:
         return "沒有收到圖片"
 
-    image = request.files["image"]
-
-    if image.filename == "":
+    if not image.filename:
         return "沒有選擇圖片"
+
+    image.save(processed_filepath)
+
+    print(
+        f"前處理圖片已儲存："
+        f"{processed_filepath}"
+    )
 
     # =========================
     # 建立唯一檔名
