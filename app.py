@@ -684,6 +684,16 @@ def scan():
 
     print(f"前處理後圖片已儲存：{processed_filepath}")
     print("開始 OCR 辨識...")
+
+    if ocr is None:
+        print("跳過本地 OCR 辨識（ocr 為 None）")
+        # 依你原本結果頁接的變數調整，先保命不噴 500
+        return (
+            "目前本地 OCR 已停用（OCR_MODE=off），照片與縮圖已儲存；"
+            "請先設定 OCR_MODE=llm 與 GEMINI_API_KEY 後再辨識。",
+            503,
+        )
+    
     result = ocr.predict(processed_filepath)
 
 
